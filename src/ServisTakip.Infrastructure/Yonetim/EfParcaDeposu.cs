@@ -45,7 +45,7 @@ public sealed class EfParcaDeposu(IDbContextFactory<ServisTakipDbContext> fabrik
     {
         await using var baglam = await Fabrika.CreateDbContextAsync(ct);
         return await baglam.Parcalar.AsNoTracking()
-            .Where(p => p.Aktif && p.StokMiktari < p.KritikStokEsigi)
+            .Where(p => p.Aktif && p.StokMiktari <= p.KritikStokEsigi)
             .OrderBy(p => p.Ad)
             .ToListAsync(ct);
     }

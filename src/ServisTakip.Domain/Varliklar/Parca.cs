@@ -40,8 +40,8 @@ public sealed class Parca
     /// <summary>Eşzamanlılık belirteci (PostgreSQL xmin); EF Core yönetir.</summary>
     public uint Surum { get; private set; }
 
-    /// <summary>Stok kritik eşiğin altındaysa true (P5); eşiğe eşit stok kritik sayılmaz.</summary>
-    public bool KritikStoktaMi => StokMiktari < KritikStokEsigi;
+    /// <summary>Stok kritik eşiğe eşit ya da altındaysa true (P5, karar: eşit de kritik).</summary>
+    public bool KritikStoktaMi => StokMiktari <= KritikStokEsigi;
 
     public void KartBilgisiGuncelle(
         string ad,

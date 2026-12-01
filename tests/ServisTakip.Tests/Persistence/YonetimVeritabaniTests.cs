@@ -275,19 +275,21 @@ public class YonetimVeritabaniTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task KritikStoktakiler_realQuery_listsOnlyActiveBelowThreshold()
+    public async Task KritikStoktakiler_realQuery_listsActiveAtOrBelowThresholdOrderedByName()
     {
         var o = await KurAsync();
         var az = await o.Katalog.ParcaEkleAsync("Az", "Ekran", 1m, 5, 30, o.Yonetici);
-        var tam = await o.Katalog.ParcaEkleAsync("Tam", "Ekran", 1m, 5, 30, o.Yonetici);
+        var esit = await o.Katalog.ParcaEkleAsync("Eşit", "Ekran", 1m, 5, 30, o.Yonetici);
+        var cok = await o.Katalog.ParcaEkleAsync("Çok", "Ekran", 1m, 5, 30, o.Yonetici);
         var pasif = await o.Katalog.ParcaEkleAsync("Pasif", "Ekran", 1m, 5, 30, o.Yonetici);
         await o.Katalog.StokGirisiAsync(az.Id, 4, o.Yonetici);
-        await o.Katalog.StokGirisiAsync(tam.Id, 5, o.Yonetici);
+        await o.Katalog.StokGirisiAsync(esit.Id, 5, o.Yonetici);
+        await o.Katalog.StokGirisiAsync(cok.Id, 6, o.Yonetici);
         await o.Katalog.ParcaPasiflestirAsync(pasif.Id, o.Yonetici);
 
         var liste = await o.Katalog.KritikStoktakilerAsync(o.Yonetici);
 
-        Assert.Equal([az.Id], liste.Select(p => p.Id));
+        Assert.Equal([az.Id, esit.Id], liste.Select(p => p.Id));
     }
 
     [Fact]

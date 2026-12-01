@@ -119,19 +119,21 @@ public class KatalogServisiTests
     }
 
     [Fact]
-    public async Task KritikStoktakiler_listsOnlyActiveBelowThreshold()
+    public async Task KritikStoktakiler_listsActivePartsAtOrBelowThreshold()
     {
         var (servis, _, _) = Kur();
         var az = await servis.ParcaEkleAsync("Az", "Ekran", 1m, 5, 30, Yonetici);
+        var esit = await servis.ParcaEkleAsync("Eşit", "Ekran", 1m, 5, 30, Yonetici);
         var cok = await servis.ParcaEkleAsync("Çok", "Ekran", 1m, 5, 30, Yonetici);
         var pasif = await servis.ParcaEkleAsync("Pasif", "Ekran", 1m, 5, 30, Yonetici);
         await servis.StokGirisiAsync(az.Id, 4, Yonetici);
-        await servis.StokGirisiAsync(cok.Id, 5, Yonetici);
+        await servis.StokGirisiAsync(esit.Id, 5, Yonetici);
+        await servis.StokGirisiAsync(cok.Id, 6, Yonetici);
         await servis.ParcaPasiflestirAsync(pasif.Id, Yonetici);
 
         var liste = await servis.KritikStoktakilerAsync(Yonetici);
 
-        Assert.Equal([az.Id], liste.Select(p => p.Id));
+        Assert.Equal([az.Id, esit.Id], liste.Select(p => p.Id));
     }
 
     [Fact]

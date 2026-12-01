@@ -104,9 +104,10 @@ public class ParcaTests
 
     [Theory]
     [InlineData(2, 3, true)]
-    [InlineData(3, 3, false)]
+    [InlineData(3, 3, true)]
+    [InlineData(4, 3, false)]
     [InlineData(10, 3, false)]
-    public void KritikStoktaMi_isTrueOnlyBelowThreshold(int stok, int esik, bool beklenen)
+    public void KritikStoktaMi_isTrueAtOrBelowThreshold(int stok, int esik, bool beklenen)
     {
         var parca = Yeni(esik);
         parca.StokGirisiYap(stok, 1, Simdi);

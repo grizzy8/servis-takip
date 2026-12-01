@@ -11,6 +11,6 @@ public interface IParcaDeposu : IRepository<Parca>
     /// </summary>
     Task<StokHareketi> StokIslemiAsync(int parcaId, Func<Parca, StokHareketi> islem, CancellationToken ct = default);
 
-    /// <summary>Aktif ve stoğu kritik eşiğin altında olan parçalar (P5).</summary>
+    /// <summary>Aktif ve stoğu kritik eşiğe eşit ya da altında olan parçalar (P5).</summary>
     Task<IReadOnlyList<Parca>> KritikStoktakilerAsync(CancellationToken ct = default);
 }
