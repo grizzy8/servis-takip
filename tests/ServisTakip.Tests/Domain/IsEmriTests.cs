@@ -240,6 +240,31 @@ public class IsEmriTests
         Assert.Throws<DomainKuraliException>(() => isEmri.TeknisyenAta(Teknisyen));
     }
 
+    // --- D10: dışarıdan değiştirilemeyen koleksiyonlar ---
+
+    [Fact]
+    public void HistoryAndInterventionCollections_cannotBeModifiedThroughACast()
+    {
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
+
+        Assert.False(isEmri.DurumGecmisi is IList<IsEmriDurumGecmisi> { IsReadOnly: false });
+        Assert.False(isEmri.DurumGecmisi is List<IsEmriDurumGecmisi>);
+        Assert.False(isEmri.KilitMudahaleleri is IList<KapanisKilidiMudahalesi> { IsReadOnly: false });
+        Assert.False(isEmri.KilitMudahaleleri is List<KapanisKilidiMudahalesi>);
+    }
+
+    [Fact]
+    public void DurumGecmisi_reflectsLaterTransitionsOnTheSameReference()
+    {
+        var isEmri = Yeni();
+        var gecmis = isEmri.DurumGecmisi;
+        var onceki = gecmis.Count;
+
+        isEmri.DurumDegistir(IsEmriDurumu.Incelemede, Rol.Yonetici, Yonetici, Simdi);
+
+        Assert.Equal(onceki + 1, isEmri.DurumGecmisi.Count);
+    }
+
     [Fact]
     public void ArizaTespitiGir_savesFindingAndEstimate()
     {

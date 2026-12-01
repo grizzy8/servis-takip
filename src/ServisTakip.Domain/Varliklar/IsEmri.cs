@@ -63,10 +63,10 @@ public sealed class IsEmri
     /// <summary>Eşzamanlılık belirteci (PostgreSQL xmin); EF Core yönetir.</summary>
     public uint Surum { get; private set; }
 
-    public IReadOnlyList<IsEmriDurumGecmisi> DurumGecmisi => _durumGecmisi;
+    public IReadOnlyList<IsEmriDurumGecmisi> DurumGecmisi => _durumGecmisi.AsReadOnly();
 
     /// <summary>Yöneticinin kapanış kilidini aşarak yaptığı değişikliklerin denetim kayıtları (B2).</summary>
-    public IReadOnlyList<KapanisKilidiMudahalesi> KilitMudahaleleri => _kilitMudahaleleri;
+    public IReadOnlyList<KapanisKilidiMudahalesi> KilitMudahaleleri => _kilitMudahaleleri.AsReadOnly();
 
     /// <summary>
     /// Yeni iş emri açar: durum Beklemede, ilk geçmiş satırı (eski durum boş) aynı anda oluşur.
@@ -139,7 +139,7 @@ public sealed class IsEmri
             throw new DomainKuraliException("Arıza tespiti, iş emri incelemeye alındıktan sonra girilebilir.");
         }
 
-        KapanisKilidiKontrolu("Tahmini ücret ve tespit değiştirildi", yapan);
+        KapanisKilidiniUygula("Tahmini ücret ve tespit değiştirildi", yapan);
 
         ArizaTespiti = tespit;
         TahminiUcret = tahminiUcret;
@@ -324,7 +324,7 @@ public sealed class IsEmri
     /// kayıt yalnızca işlem gerçekten uygulanacaksa eklenmelidir. Ödeme bu kilide takılmaz.
     /// </summary>
     /// <param name="islem">Denetim kaydına yazılan kısa açıklama (örn. "Parça eklendi").</param>
-    public void KapanisKilidiKontrolu(string islem, IslemYapan? yapan = null)
+    public void KapanisKilidiniUygula(string islem, IslemYapan? yapan = null)
     {
         if (!IsEmriDurum.Olustur(Durum).KapanisKilidiVarMi)
         {

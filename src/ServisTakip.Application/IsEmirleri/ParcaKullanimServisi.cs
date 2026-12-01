@@ -56,7 +56,7 @@ public sealed class ParcaKullanimServisi(IKilitliIsEmriCalistirici calistirici, 
             var satir = kilitli.Parcalar.FirstOrDefault(p => p.Id == kullanilanParcaId)
                 ?? throw new DomainKuraliException("Parça satırı bu iş emrinde bulunamadı.");
 
-            kilitli.IsEmri.KapanisKilidiKontrolu("Parça kaldırıldı", IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
+            kilitli.IsEmri.KapanisKilidiniUygula("Parça kaldırıldı", IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
 
             kayitlar.ParcaKilitleVeGetir(satir.ParcaId);
             kayitlar.StokArttir(satir.ParcaId, satir.Adet);

@@ -60,7 +60,7 @@ public sealed class HizmetKullanimServisi(IKilitliIsEmriCalistirici calistirici,
             IsEmriYetkileri.TeknisyenKendiIsEmrinde(kilitli.IsEmri, yapan);
             var satir = SatiriBul(kilitli, isEmriHizmetiId);
 
-            kilitli.IsEmri.KapanisKilidiKontrolu("Hizmet kaldırıldı", IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
+            kilitli.IsEmri.KapanisKilidiniUygula("Hizmet kaldırıldı", IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
             kilitli.Kayitlar.Kaldir(satir);
             return true;
         }, ct);

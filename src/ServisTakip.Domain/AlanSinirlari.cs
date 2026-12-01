@@ -22,6 +22,8 @@ public static class AlanSinirlari
     public const int TelefonEnAzRakam = 7;
 
     public const int KullaniciAdiEnAz = 3;
+
+    public const int EnCokStok = 1_000_000;
     public const int DonanimNotu = 1000;
     public const int HizmetAdi = 200;
     public const int IsEmriNo = 32;

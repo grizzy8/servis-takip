@@ -41,15 +41,20 @@ public sealed class IsEmriHizmeti
 
         var satirUcreti = Guard.Para(ucret ?? hizmet.VarsayilanUcret, "Ücret");
         var tarih = Guard.Utc(simdi, nameof(simdi));
-        isEmri.KapanisKilidiKontrolu("Hizmet eklendi", yapan);
+        isEmri.KapanisKilidiniUygula("Hizmet eklendi", yapan);
 
         return new IsEmriHizmeti(isEmri.Id, hizmet, satirUcreti, tarih);
     }
 
     public void UcretDegistir(IsEmri isEmri, decimal yeniUcret, IslemYapan? yapan = null)
     {
+        if (isEmri.Id != IsEmriId)
+        {
+            throw new DomainKuraliException("Hizmet satırı bu iş emrine ait değil.");
+        }
+
         var temiz = Guard.Para(yeniUcret, "Ücret");
-        isEmri.KapanisKilidiKontrolu("Hizmet ücreti değiştirildi", yapan);
+        isEmri.KapanisKilidiniUygula("Hizmet ücreti değiştirildi", yapan);
 
         Ucret = temiz;
     }

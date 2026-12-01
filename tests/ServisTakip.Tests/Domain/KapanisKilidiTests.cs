@@ -52,11 +52,11 @@ public class KapanisKilidiTests
 
     [Theory]
     [MemberData(nameof(KapaliDurumlar))]
-    public void KapanisKilidiKontrolu_managerWithReason_passesAndRecordsIntervention(IsEmriDurumu durum)
+    public void KapanisKilidiniUygula_managerWithReason_passesAndRecordsIntervention(IsEmriDurumu durum)
     {
         var isEmri = Kapali(durum);
 
-        isEmri.KapanisKilidiKontrolu("Parça eklendi", Yonetici("Garanti jesti"));
+        isEmri.KapanisKilidiniUygula("Parça eklendi", Yonetici("Garanti jesti"));
 
         var kayit = Assert.Single(isEmri.KilitMudahaleleri);
         Assert.Equal(YoneticiId, kayit.KullaniciId);
@@ -67,39 +67,39 @@ public class KapanisKilidiTests
 
     [Theory]
     [MemberData(nameof(KapaliDurumlar))]
-    public void KapanisKilidiKontrolu_managerWithoutReason_throwsAndRecordsNothing(IsEmriDurumu durum)
+    public void KapanisKilidiniUygula_managerWithoutReason_throwsAndRecordsNothing(IsEmriDurumu durum)
     {
         var isEmri = Kapali(durum);
 
-        Assert.Throws<DomainKuraliException>(() => isEmri.KapanisKilidiKontrolu("Parça eklendi", Yonetici(" ")));
-        Assert.Throws<DomainKuraliException>(() => isEmri.KapanisKilidiKontrolu("Parça eklendi", Yonetici(null)));
+        Assert.Throws<DomainKuraliException>(() => isEmri.KapanisKilidiniUygula("Parça eklendi", Yonetici(" ")));
+        Assert.Throws<DomainKuraliException>(() => isEmri.KapanisKilidiniUygula("Parça eklendi", Yonetici(null)));
         Assert.Empty(isEmri.KilitMudahaleleri);
     }
 
     [Theory]
     [InlineData(Rol.Resepsiyon)]
     [InlineData(Rol.Teknisyen)]
-    public void KapanisKilidiKontrolu_nonManager_throwsEvenWithReason(Rol rol)
+    public void KapanisKilidiniUygula_nonManager_throwsEvenWithReason(Rol rol)
     {
         var isEmri = Kapali(IsEmriDurumu.Iptal);
 
         Assert.Throws<DomainKuraliException>(() =>
-            isEmri.KapanisKilidiKontrolu("Parça eklendi", new IslemYapan(rol, 5, Sonra, "Neden")));
+            isEmri.KapanisKilidiniUygula("Parça eklendi", new IslemYapan(rol, 5, Sonra, "Neden")));
         Assert.Empty(isEmri.KilitMudahaleleri);
     }
 
     [Fact]
-    public void KapanisKilidiKontrolu_withoutActor_throwsOnClosedOrder()
+    public void KapanisKilidiniUygula_withoutActor_throwsOnClosedOrder()
     {
-        Assert.Throws<DomainKuraliException>(() => Kapali(IsEmriDurumu.Iptal).KapanisKilidiKontrolu("Parça eklendi"));
+        Assert.Throws<DomainKuraliException>(() => Kapali(IsEmriDurumu.Iptal).KapanisKilidiniUygula("Parça eklendi"));
     }
 
     [Fact]
-    public void KapanisKilidiKontrolu_openOrder_recordsNothingEvenForManager()
+    public void KapanisKilidiniUygula_openOrder_recordsNothingEvenForManager()
     {
         var isEmri = Acik();
 
-        isEmri.KapanisKilidiKontrolu("Parça eklendi", Yonetici());
+        isEmri.KapanisKilidiniUygula("Parça eklendi", Yonetici());
 
         Assert.Empty(isEmri.KilitMudahaleleri);
     }
@@ -198,6 +198,6 @@ public class KapanisKilidiTests
         // Yonetici nedensiz kayit olusturulamaz; ayrica internal ctor disaridan erisilmez.
         var isEmri = Kapali(IsEmriDurumu.Iptal);
 
-        Assert.Throws<DomainKuraliException>(() => isEmri.KapanisKilidiKontrolu("X", Yonetici("  ")));
+        Assert.Throws<DomainKuraliException>(() => isEmri.KapanisKilidiniUygula("X", Yonetici("  ")));
     }
 }

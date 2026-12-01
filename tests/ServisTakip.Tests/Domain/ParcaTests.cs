@@ -33,6 +33,54 @@ public class ParcaTests
         Assert.Throws<DomainKuraliException>(() => new Parca(ad, tur, fiyat, kritik, garanti));
     }
 
+    // --- D6: stok üst sınırı, int taşması yok ---
+
+    [Fact]
+    public void StokGirisiYap_hugeAmount_isRejectedInsteadOfOverflowing()
+    {
+        var parca = Yeni();
+        parca.StokGirisiYap(5, 1, Simdi);
+
+        var hata = Assert.Throws<DomainKuraliException>(() => parca.StokGirisiYap(int.MaxValue, 1, Simdi));
+
+        Assert.Contains($"en çok {AlanSinirlari.EnCokStok} adet", hata.Message);
+        Assert.Equal(5, parca.StokMiktari);
+    }
+
+    [Fact]
+    public void StokGirisiYap_reachingExactlyTheLimit_isAllowed_andOneMoreIsRejected()
+    {
+        var parca = Yeni();
+
+        parca.StokGirisiYap(AlanSinirlari.EnCokStok, 1, Simdi);
+
+        Assert.Equal(AlanSinirlari.EnCokStok, parca.StokMiktari);
+        Assert.Throws<DomainKuraliException>(() => parca.StokGirisiYap(1, 1, Simdi));
+        Assert.Equal(AlanSinirlari.EnCokStok, parca.StokMiktari);
+    }
+
+    [Fact]
+    public void StokGirisiYap_twoEntriesThatTogetherExceedTheLimit_secondIsRejected()
+    {
+        var parca = Yeni();
+        parca.StokGirisiYap(AlanSinirlari.EnCokStok - 10, 1, Simdi);
+
+        Assert.Throws<DomainKuraliException>(() => parca.StokGirisiYap(11, 1, Simdi));
+    }
+
+    [Fact]
+    public void StokDuzeltmesiYap_positiveBeyondLimitOrExtremeValues_areRejectedAndKeepStock()
+    {
+        var parca = Yeni();
+        parca.StokGirisiYap(10, 1, Simdi);
+
+        Assert.Throws<DomainKuraliException>(() => parca.StokDuzeltmesiYap(int.MaxValue, 1, Simdi));
+        Assert.Throws<DomainKuraliException>(() => parca.StokDuzeltmesiYap(AlanSinirlari.EnCokStok, 1, Simdi));
+        Assert.Throws<DomainKuraliException>(() => parca.StokDuzeltmesiYap(int.MinValue, 1, Simdi));
+
+        Assert.Equal(10, parca.StokMiktari);
+    }
+
     [Fact]
     public void StokGirisiYap_increasesStockAndReturnsPositiveMovement()
     {

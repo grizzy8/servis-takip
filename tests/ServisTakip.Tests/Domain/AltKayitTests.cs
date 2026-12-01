@@ -86,9 +86,9 @@ public class AltKayitTests
     }
 
     [Fact]
-    public void KapanisKilidiKontrolu_openOrder_doesNotThrow()
+    public void KapanisKilidiniUygula_openOrder_doesNotThrow()
     {
-        AcikIsEmri().KapanisKilidiKontrolu("Parça eklendi");
+        AcikIsEmri().KapanisKilidiniUygula("Parça eklendi");
     }
 
     // --- IsEmriHizmeti ---
@@ -114,6 +114,21 @@ public class AltKayitTests
 
         Assert.Equal(150m, satir.Ucret);
         Assert.Equal(0, satir.GarantiGun);
+    }
+
+    [Fact]
+    public void IsEmriHizmeti_UcretDegistir_withAnotherOrder_isRejectedAndChangesNothing()
+    {
+        var kendi = AcikIsEmri();
+        TestYardimcilari.IdAta(kendi, 100);
+        var baskasi = AcikIsEmri();
+        TestYardimcilari.IdAta(baskasi, 200);
+        var satir = IsEmriHizmeti.Ekle(kendi, new HizmetKalemi("İşçilik", 100m, 0), Simdi);
+
+        var hata = Assert.Throws<DomainKuraliException>(() => satir.UcretDegistir(baskasi, 250m));
+
+        Assert.Contains("bu iş emrine ait değil", hata.Message);
+        Assert.Equal(100m, satir.Ucret);
     }
 
     [Fact]

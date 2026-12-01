@@ -52,7 +52,7 @@ public sealed class KullanilanParca
         }
 
         var tarih = Guard.Utc(simdi, nameof(simdi));
-        isEmri.KapanisKilidiKontrolu("Parça eklendi", yapan);
+        isEmri.KapanisKilidiniUygula("Parça eklendi", yapan);
 
         return new KullanilanParca(isEmri.Id, parca, adet, tarih);
     }

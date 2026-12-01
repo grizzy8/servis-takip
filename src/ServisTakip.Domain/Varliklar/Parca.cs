@@ -55,20 +55,32 @@ public sealed class Parca
     public StokHareketi StokGirisiYap(int miktar, int kullaniciId, DateTime tarih, string? not = null)
     {
         var hareket = StokHareketi.Giris(Id, miktar, kullaniciId, tarih, not);
-        StokMiktari += miktar;
+        StokMiktari = YeniStok(miktar);
         return hareket;
     }
 
     public StokHareketi StokDuzeltmesiYap(int fark, int kullaniciId, DateTime tarih, string? not = null)
     {
         var hareket = StokHareketi.Duzeltme(Id, fark, kullaniciId, tarih, not);
-        if (StokMiktari + fark < 0)
+        if ((long)StokMiktari + fark < 0)
         {
             throw new DomainKuraliException("Düzeltme stoğu sıfırın altına düşüremez.");
         }
 
-        StokMiktari += fark;
+        StokMiktari = YeniStok(fark);
         return hareket;
+    }
+
+    /// <summary>
+    /// Stok üst sınırı (int taşmasını ve anlamsız girişleri engeller). Hesap long ile yapılır; taşma sessizce
+    /// negatif stoğa dönmez.
+    /// </summary>
+    private int YeniStok(long fark)
+    {
+        var yeni = (long)StokMiktari + fark;
+        return yeni > AlanSinirlari.EnCokStok
+            ? throw new DomainKuraliException($"Stok en çok {AlanSinirlari.EnCokStok} adet olabilir.")
+            : (int)yeni;
     }
 
     public void Pasiflestir() => Aktif = false;
