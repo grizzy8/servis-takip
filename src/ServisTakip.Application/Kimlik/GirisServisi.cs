@@ -8,8 +8,9 @@ public sealed class GirisServisi(IKullaniciDeposu depo, IParolaOzetleyici ozetle
     public const string GenelHataMesaji = "Kullanıcı adı veya parola hatalı.";
     public const string PasifHesapMesaji = "Bu hesap pasif durumda. Lütfen yöneticiye başvurun.";
 
-    // Bilinmeyen kullanıcıda da doğrulama çalışsın diye kullanılan geçersiz özet (süre farkını azaltır).
-    private const string SahteOzet = "$2a$12$000000000000000000000uJ0n0n0n0n0n0n0n0n0n0n0n0n0n0n0";
+    // Bilinmeyen kullanıcıda da gerçek bir özet doğrulaması çalışsın diye, yapılandırılan özetleyiciyle (aynı maliyet)
+    // başlangıçta üretilip sabit tutulan özet. Süre farkı kullanıcı adının varlığını ele vermez.
+    private readonly string _sahteOzet = ozetleyici.Ozetle("sahte-parola");
 
     public async Task<GirisSonucu> GirisYapAsync(string? kullaniciAdi, string? parola, CancellationToken ct = default)
     {
@@ -22,7 +23,7 @@ public sealed class GirisServisi(IKullaniciDeposu depo, IParolaOzetleyici ozetle
         var kullanici = await depo.KullaniciAdiylaBulAsync(ad, ct);
         if (kullanici is null)
         {
-            ozetleyici.Dogrula(parola, SahteOzet);
+            ozetleyici.Dogrula(parola, _sahteOzet);
             return GirisSonucu.Hata(GenelHataMesaji);
         }
 
