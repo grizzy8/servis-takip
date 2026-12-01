@@ -61,17 +61,67 @@ public class HataCeviriciTests
         Assert.Throws<ArgumentNullException>(() => HataCevirici.Cevir(null!));
     }
 
-    [Theory]
-    [InlineData("Failed to connect to 127.0.0.1:5432 Password=Gizli123")]
-    [InlineData("57P03: the database system is starting up")]
-    public void CevirBaslangic_dbOrUnknownFailure_showsConnectionMessageWithoutInternals(string icMesaj)
+    private sealed class SahteDbHatasi(string sqlState, string mesaj = "Password=Gizli123 Host=127.0.0.1", Exception? ic = null)
+        : System.Data.Common.DbException(mesaj, ic)
     {
-        var sonuc = HataCevirici.CevirBaslangic(new InvalidOperationException(icMesaj));
+        public override string? SqlState { get; } = sqlState;
+    }
+
+    public static TheoryData<Exception> BaglantiHatalari() => new()
+    {
+        new System.Net.Sockets.SocketException(10061),
+        new TimeoutException("Password=Gizli123 zaman aşımı"),
+        new IOException("bağlantı koptu Password=Gizli123"),
+        new InvalidOperationException("sarmalanmış", new System.Net.Sockets.SocketException(10061)),
+        new SahteDbHatasi("08006"),
+        new SahteDbHatasi("28P01"),
+        new SahteDbHatasi("57P03"),
+        new InvalidOperationException("dış", new SahteDbHatasi(null!, "Exception while connecting", new System.Net.Sockets.SocketException())),
+    };
+
+    [Theory]
+    [MemberData(nameof(BaglantiHatalari))]
+    public void CevirBaslangic_connectionFailures_showConnectionMessageWithoutInternals(Exception hata)
+    {
+        var sonuc = HataCevirici.CevirBaslangic(hata);
 
         Assert.Equal(HataCevirici.VeritabaniBaglantiMesaji, sonuc.KullaniciMesaji);
         Assert.Contains("Veritabanına bağlanılamadı", sonuc.KullaniciMesaji);
         Assert.DoesNotContain("Password", sonuc.KullaniciMesaji);
         Assert.DoesNotContain("127.0.0.1", sonuc.KullaniciMesaji);
+        Assert.Equal(GunlukDuzeyi.Hata, sonuc.GunlukDuzeyi);
+    }
+
+    [Theory]
+    [InlineData("42P01")]
+    [InlineData("42703")]
+    public void CevirBaslangic_missingTableOrColumn_pointsToSchemaUpdateNotToDocker(string sqlState)
+    {
+        var sonuc = HataCevirici.CevirBaslangic(new SahteDbHatasi(sqlState, "relation \"Kullanicilar\" does not exist"));
+
+        Assert.Equal(HataCevirici.VeritabaniSemaMesaji, sonuc.KullaniciMesaji);
+        Assert.Contains("dotnet ef database update", sonuc.KullaniciMesaji);
+        Assert.DoesNotContain("Docker", sonuc.KullaniciMesaji);
+        Assert.DoesNotContain("Kullanicilar", sonuc.KullaniciMesaji);
+        Assert.Equal(GunlukDuzeyi.Hata, sonuc.GunlukDuzeyi);
+    }
+
+    public static TheoryData<Exception> DigerHatalar() => new()
+    {
+        new InvalidOperationException("Failed to connect to 127.0.0.1:5432 Password=Gizli123"),
+        new NullReferenceException(),
+        new SahteDbHatasi("23505", "duplicate key Password=Gizli123"),
+    };
+
+    [Theory]
+    [MemberData(nameof(DigerHatalar))]
+    public void CevirBaslangic_otherFailures_showNeutralMessageThatDoesNotBlameTheDatabaseConnection(Exception hata)
+    {
+        var sonuc = HataCevirici.CevirBaslangic(hata);
+
+        Assert.Equal(HataCevirici.BaslangicHatasiMesaji, sonuc.KullaniciMesaji);
+        Assert.DoesNotContain("Docker", sonuc.KullaniciMesaji);
+        Assert.DoesNotContain("Password", sonuc.KullaniciMesaji);
         Assert.Equal(GunlukDuzeyi.Hata, sonuc.GunlukDuzeyi);
     }
 

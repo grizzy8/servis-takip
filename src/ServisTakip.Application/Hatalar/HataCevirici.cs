@@ -1,3 +1,5 @@
+using System.Data.Common;
+using System.Net.Sockets;
 using ServisTakip.Domain;
 
 namespace ServisTakip.Application.Hatalar;
@@ -13,6 +15,12 @@ public static class HataCevirici
 
     public const string VeritabaniBaglantiMesaji =
         "Veritabanına bağlanılamadı. PostgreSQL'in (Docker) çalıştığını ve bağlantı ayarını kontrol edip uygulamayı yeniden başlatın. Ayrıntılar günlüğe yazıldı.";
+
+    public const string VeritabaniSemaMesaji =
+        "Veritabanı şeması beklenen sürümde değil. 'dotnet ef database update' ile şemayı güncelleyip uygulamayı yeniden başlatın. Ayrıntılar günlüğe yazıldı.";
+
+    public const string BaslangicHatasiMesaji =
+        "Uygulama başlatılırken beklenmeyen bir hata oluştu. Ayrıntılar günlüğe yazıldı.";
 
     private const string CakismaMesaji =
         "Bu kayıt başka bir kullanıcı tarafından değiştirildi. Lütfen kaydı yenileyip işlemi tekrar deneyin.";
@@ -30,15 +38,62 @@ public static class HataCevirici
     }
 
     /// <summary>
-    /// Uygulama açılışındaki (veritabanı hazırlığı/seed) hata. Bilinen kural hataları kendi mesajını gösterir; geri kalan her şey
-    /// bu aşamada pratikte veritabanına erişilememesidir, bu yüzden sabit bir bağlantı mesajı gösterilir (iç ayrıntı sızmaz).
+    /// Uygulama açılışındaki (veritabanı hazırlığı/seed) hata. Bilinen kural hataları kendi mesajını gösterir. Gerisi
+    /// türüne göre ayrılır, böylece kullanıcı yanlış yere bakmaz: bağlantı/kimlik hatası → "bağlanılamadı", eksik tablo
+    /// ya da sütun → "şemayı güncelleyin", diğerleri → nötr başlangıç mesajı. Hiçbirinde iç ayrıntı gösterilmez.
     /// </summary>
     public static HataSonucu CevirBaslangic(Exception hata)
     {
         ArgumentNullException.ThrowIfNull(hata);
 
-        return hata is DomainKuraliException or EszamanliCakismaException
-            ? Cevir(hata)
-            : new HataSonucu(VeritabaniBaglantiMesaji, GunlukDuzeyi.Hata);
+        if (hata is DomainKuraliException or EszamanliCakismaException)
+        {
+            return Cevir(hata);
+        }
+
+        var mesaj = BaslangicHatasiniSinifla(hata) switch
+        {
+            BaslangicHataTuru.Baglanti => VeritabaniBaglantiMesaji,
+            BaslangicHataTuru.Sema => VeritabaniSemaMesaji,
+            _ => BaslangicHatasiMesaji,
+        };
+        return new HataSonucu(mesaj, GunlukDuzeyi.Hata);
+    }
+
+    private enum BaslangicHataTuru
+    {
+        Diger,
+        Baglanti,
+        Sema,
+    }
+
+    /// <summary>İç içe hata zincirini dıştan içe gezer; ilk tanınan neden belirler (Npgsql bağlantı hatası, iç hata olarak SocketException taşır).</summary>
+    private static BaslangicHataTuru BaslangicHatasiniSinifla(Exception hata)
+    {
+        for (var e = hata; e is not null; e = e.InnerException)
+        {
+            if (e is SocketException or TimeoutException or IOException)
+            {
+                return BaslangicHataTuru.Baglanti;
+            }
+
+            if (e is DbException { SqlState: { } durum })
+            {
+                // 08: bağlantı, 28: kimlik doğrulama, 57P: sunucu kapanıyor/açılıyor; 42P01/42703: tablo ya da sütun yok.
+                if (durum.StartsWith("08", StringComparison.Ordinal)
+                    || durum.StartsWith("28", StringComparison.Ordinal)
+                    || durum.StartsWith("57P", StringComparison.Ordinal))
+                {
+                    return BaslangicHataTuru.Baglanti;
+                }
+
+                if (durum is "42P01" or "42703")
+                {
+                    return BaslangicHataTuru.Sema;
+                }
+            }
+        }
+
+        return BaslangicHataTuru.Diger;
     }
 }

@@ -27,13 +27,33 @@ public sealed class VeriTohumlayici(
 
     public async Task<TohumSonucu> TohumlaAsync(TohumSecenekleri secenekler, CancellationToken ct = default)
     {
+        await KategorileriTohumlaAsync(ct);
+
         await using var baglam = await fabrika.CreateDbContextAsync(ct);
-        await KategorileriTohumlaAsync(baglam, ct);
         return await YoneticiyiTohumlaAsync(baglam, secenekler, ct);
     }
 
-    private static async Task KategorileriTohumlaAsync(ServisTakipDbContext baglam, CancellationToken ct)
+    /// <summary>
+    /// İki örnek aynı anda açılırsa ikisi de aynı kategorileri eklemeyi dener; benzersiz ad kısıtı birini reddeder.
+    /// Tohumlama tekrar çalıştırılabilir olduğundan, çakışmada bir kez yeni bağlamla yeniden denenir (rakibin yazdıkları
+    /// artık görünür, yalnızca eksikler eklenir). İkinci denemedeki hata gerçek bir sorundur ve yukarı çıkar.
+    /// </summary>
+    private async Task KategorileriTohumlaAsync(CancellationToken ct)
     {
+        try
+        {
+            await KategorileriBirDenemeAsync(ct);
+        }
+        catch (DbUpdateException hata)
+        {
+            gunluk.LogInformation(hata, "Kategori tohumlama başka bir uygulama örneğiyle çakıştı; yeniden deneniyor.");
+            await KategorileriBirDenemeAsync(ct);
+        }
+    }
+
+    private async Task KategorileriBirDenemeAsync(CancellationToken ct)
+    {
+        await using var baglam = await fabrika.CreateDbContextAsync(ct);
         var mevcut = await baglam.ArizaKategorileri.ToDictionaryAsync(k => k.Ad, ct);
         foreach (var (ad, saat, _) in Kategoriler.Where(k => !mevcut.ContainsKey(k.Ad)))
         {

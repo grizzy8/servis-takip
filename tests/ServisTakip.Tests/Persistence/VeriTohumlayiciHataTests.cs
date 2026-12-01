@@ -48,8 +48,27 @@ public class VeriTohumlayiciHataTests(PostgresFixture db)
         }
     }
 
+    /// <summary>İlk ArizaKategorisi eklemesinden hemen önce rakip bir örnek gibi araya girer (iki uygulama aynı anda açıldı).</summary>
+    private sealed class KategoriEklemeMudahalesi(Func<Task> mudahale) : SaveChangesInterceptor
+    {
+        private bool _tetiklendi;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            var kategoriEkleniyor = eventData.Context!.ChangeTracker.Entries<ArizaKategorisi>().Any(e => e.State == EntityState.Added);
+            if (kategoriEkleniyor && !_tetiklendi)
+            {
+                _tetiklendi = true;
+                await mudahale();
+            }
+
+            return result;
+        }
+    }
+
     private async Task<(string Baglanti, IDbContextFactory<ServisTakipDbContext> Fabrika, YakalayanGunluk Gunluk, VeriTohumlayici Tohumlayici)>
-        KurAsync(Func<string, Func<Task>>? mudahaleUretici = null)
+        KurAsync(Func<string, Func<Task>>? mudahaleUretici = null, Func<string, Func<Task>>? kategoriMudahalesi = null)
     {
         var baglanti = await db.YeniVeritabaniOlusturAsync();
         var seceneklerEkle = new ServiceCollection().AddDbContextFactory<ServisTakipDbContext>(o =>
@@ -58,6 +77,11 @@ public class VeriTohumlayiciHataTests(PostgresFixture db)
             if (mudahaleUretici is not null)
             {
                 o.AddInterceptors(new KullaniciEklemeMudahalesi(mudahaleUretici(baglanti)));
+            }
+
+            if (kategoriMudahalesi is not null)
+            {
+                o.AddInterceptors(new KategoriEklemeMudahalesi(kategoriMudahalesi(baglanti)));
             }
         });
         var fabrika = seceneklerEkle.BuildServiceProvider().GetRequiredService<IDbContextFactory<ServisTakipDbContext>>();
@@ -127,5 +151,32 @@ public class VeriTohumlayiciHataTests(PostgresFixture db)
 
         Assert.Equal(TohumSonucu.IlkYoneticiOlusturulamadi, sonuc);
         Assert.Contains(gunluk.Kayitlar, k => k.Duzey == LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task Tohumla_anotherInstanceSeedsCategoriesFirst_isNotAnErrorAndLeavesNoDuplicates()
+    {
+        var (_, fabrika, gunluk, tohumlayici) = await KurAsync(kategoriMudahalesi: baglanti => async () =>
+        {
+            // Rakip örnek: bizim kategori kaydımızdan hemen önce aynı kategorileri ve eşlemeleri yazar.
+            await new VeriTohumlayici(new SabitFabrika(baglanti), new BCryptParolaOzetleyici(maliyet: 4), new YakalayanGunluk())
+                .TohumlaAsync(new TohumSecenekleri(null, null));
+        });
+
+        var sonuc = await tohumlayici.TohumlaAsync(Gecerli);
+
+        Assert.Equal(TohumSonucu.Tamam, sonuc);
+        Assert.DoesNotContain(gunluk.Kayitlar, k => k.Duzey >= LogLevel.Error);
+        await using var baglam = fabrika.CreateDbContext();
+        Assert.Equal(6, await baglam.ArizaKategorileri.CountAsync());
+        Assert.Equal(6, await baglam.ArizaKategorileri.Select(k => k.Ad).Distinct().CountAsync());
+        Assert.Equal(5, await baglam.KategoriParcaEslemeleri.CountAsync());
+        Assert.Equal(1, await baglam.Kullanicilar.CountAsync());
+    }
+
+    private sealed class SabitFabrika(string baglanti) : IDbContextFactory<ServisTakipDbContext>
+    {
+        public ServisTakipDbContext CreateDbContext() =>
+            new(new DbContextOptionsBuilder<ServisTakipDbContext>().UseNpgsql(baglanti).Options);
     }
 }
