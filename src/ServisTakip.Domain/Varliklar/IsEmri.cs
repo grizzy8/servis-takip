@@ -169,6 +169,10 @@ public sealed class IsEmri
     /// <paramref name="bakiye"/> Teslim Edildi'ye geçişte zorunludur (D4): sıfırdan farklıysa yalnızca
     /// Yönetici, neden girerek teslim edebilir. Bakiye <c>Ucretlendirme</c> ile hesaplanıp verilir.
     /// </para>
+    /// <para>
+    /// <paramref name="muayene"/> yalnızca İptal ya da Onarılamadı'ya geçerken verilebilir (O2); geçişle
+    /// aynı işlemde uygulanır.
+    /// </para>
     /// </summary>
     public void DurumDegistir(
         IsEmriDurumu hedef,
@@ -177,12 +181,14 @@ public sealed class IsEmri
         DateTime simdi,
         string? yoneticiNedeni = null,
         IsEmriSonucu? sonuc = null,
-        decimal? bakiye = null)
+        decimal? bakiye = null,
+        MuayeneDegisikligi? muayene = null)
     {
         Guard.Utc(simdi, nameof(simdi));
         var eski = Durum;
         var mudahale = GecisiDegerlendir(hedef, rol, kullaniciId, yoneticiNedeni);
         mudahale |= TeslimBakiyeKurali(hedef, rol, yoneticiNedeni, bakiye);
+        MuayeneDegisikligiKontrolu(hedef, muayene);
 
         var yeniSonuc = Sonuc;
         var yeniTeslimTarihi = TeslimTarihi;
@@ -203,6 +209,27 @@ public sealed class IsEmri
         Sonuc = yeniSonuc;
         TeslimTarihi = yeniTeslimTarihi;
         _durumGecmisi.Add(gecmis);
+
+        if (muayene is not null)
+        {
+            MuayeneUcreti = muayene.Ucret;
+            MuayeneUcretiAlinir = muayene.Alinir;
+        }
+    }
+
+    private static void MuayeneDegisikligiKontrolu(IsEmriDurumu hedef, MuayeneDegisikligi? muayene)
+    {
+        if (muayene is null)
+        {
+            return;
+        }
+
+        if (hedef is not (IsEmriDurumu.Iptal or IsEmriDurumu.Onarilamadi))
+        {
+            throw new DomainKuraliException("Muayene ücreti yalnızca İptal ya da Onarılamadı'ya geçerken değiştirilebilir.");
+        }
+
+        Guard.NegatifOlmayan(muayene.Ucret, "Muayene ücreti");
     }
 
     /// <returns>Geçiş yönetici müdahalesi ise true.</returns>
