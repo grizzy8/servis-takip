@@ -190,7 +190,7 @@ public class HizmetOdemeVeritabaniTests(PostgresFixture db)
         var isEmriId = await o.AtanmisIsEmriAsync();
 
         var odeme = await o.Odeme.OdemeEkleAsync(isEmriId, OdemeTuru.Kapora, OdemeYontemi.Kart, 500m, o.Resepsiyon, "slip 1");
-        await o.Odeme.OdemeEkleAsync(isEmriId, OdemeTuru.Nihai, OdemeYontemi.Nakit, 800m, o.Resepsiyon);
+        await o.Odeme.OdemeEkleAsync(isEmriId, OdemeTuru.Kapora, OdemeYontemi.Nakit, 800m, o.Resepsiyon);
         await o.Odeme.OdemeEkleAsync(isEmriId, OdemeTuru.Iade, OdemeYontemi.Nakit, 100m, o.Resepsiyon);
 
         Assert.True(odeme.Id > 0);
@@ -232,6 +232,31 @@ public class HizmetOdemeVeritabaniTests(PostgresFixture db)
 
         Assert.Equal(2, sonuclar.Count(s => s));
         Assert.Equal(200m, await o.NetOdenenAsync(isEmriId));
+    }
+
+    [Fact]
+    public async Task OdemeEkle_concurrentFinalPayments_cannotExceedBalance()
+    {
+        var o = await KurAsync();
+        var isEmriId = await o.AtanmisIsEmriAsync();
+        var hizmetId = await o.HizmetKalemiOlusturAsync(ucret: 1000m);
+        await o.Hizmet.HizmetEkleAsync(isEmriId, hizmetId, o.Teknisyen);
+
+        var sonuclar = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+        {
+            try
+            {
+                await o.Odeme.OdemeEkleAsync(isEmriId, OdemeTuru.Nihai, OdemeYontemi.Nakit, 400m, o.Resepsiyon);
+                return true;
+            }
+            catch (DomainKuraliException)
+            {
+                return false;
+            }
+        })));
+
+        Assert.Equal(2, sonuclar.Count(s => s));
+        Assert.Equal(800m, await o.NetOdenenAsync(isEmriId));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
@@ -28,8 +29,31 @@ public sealed class OdemeServisi(IKilitliIsEmriCalistirici calistirici, TimeProv
         {
             var netOdenen = Ucretlendirme.NetOdenen(kilitli.Odemeler);
             var odeme = Odeme.Olustur(kilitli.IsEmri, tur, yontem, tutar, yapan.KullaniciId, simdi, netOdenen, not);
+            NihaiSiniriKontrolu(kilitli, odeme, netOdenen);
             kilitli.Kayitlar.Ekle(odeme);
             return odeme;
         }, ct);
     }
+
+    /// <summary>
+    /// Nihai ödeme güncel bakiyeyi aşamaz. Kapora serbesttir (toplam henüz belli değildir, fazlası iadeyle kapatılır).
+    /// Toplam, kilit altındaki güncel kalemlerden hesaplanır; böylece iki nihai ödeme aynı anda bakiyeyi aşamaz.
+    /// </summary>
+    private static void NihaiSiniriKontrolu(KilitliIsEmri kilitli, Odeme odeme, decimal netOdenen)
+    {
+        if (odeme.Tur != OdemeTuru.Nihai)
+        {
+            return;
+        }
+
+        var toplam = Ucretlendirme.Toplam(kilitli.IsEmri, kilitli.Parcalar, kilitli.Hizmetler);
+        var bakiye = Ucretlendirme.Bakiye(toplam, netOdenen);
+        if (odeme.Tutar > bakiye)
+        {
+            var gosterilen = Math.Max(bakiye, 0m).ToString("N2", TurkceKultur);
+            throw new DomainKuraliException($"Nihai ödeme bakiyeyi aşamaz (kalan bakiye: {gosterilen} ₺).");
+        }
+    }
+
+    private static readonly CultureInfo TurkceKultur = CultureInfo.GetCultureInfo("tr-TR");
 }

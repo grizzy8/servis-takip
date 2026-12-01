@@ -29,7 +29,7 @@ public class OdemeServisiTests
 
     private sealed class Ortam
     {
-        public Ortam(decimal mevcutOdenen = 0m, bool kapali = false)
+        public Ortam(decimal mevcutOdenen = 0m, bool kapali = false, decimal hizmetToplami = 0m)
         {
             IsEmri = IsEmri.Ac("2026-000001", 10, 5, "Ekran", true, true, 0m, false, Simdi.AddDays(-3));
             IdAta(IsEmri, 100);
@@ -40,13 +40,19 @@ public class OdemeServisiTests
                 odemeler.Add(Odeme.Olustur(IsEmri, OdemeTuru.Kapora, OdemeYontemi.Nakit, mevcutOdenen, 5, Simdi.AddDays(-2), 0m));
             }
 
+            var hizmetler = new List<IsEmriHizmeti>();
+            if (hizmetToplami > 0)
+            {
+                hizmetler.Add(IsEmriHizmeti.Ekle(IsEmri, new HizmetKalemi("İşçilik", hizmetToplami, 0), Simdi.AddDays(-2)));
+            }
+
             if (kapali)
             {
                 IsEmri.DurumDegistir(IsEmriDurumu.Iptal, Rol.Yonetici, 1, Simdi.AddDays(-1), "test");
             }
 
             Kayitlar = new SahteKayitlar();
-            Calistirici = new SahteCalistirici(new KilitliIsEmri(IsEmri, [], [], odemeler, Kayitlar));
+            Calistirici = new SahteCalistirici(new KilitliIsEmri(IsEmri, [], hizmetler, odemeler, Kayitlar));
             Servis = new OdemeServisi(Calistirici, new SabitZaman(Simdi));
         }
 
@@ -61,7 +67,7 @@ public class OdemeServisiTests
     [InlineData(OdemeTuru.Nihai)]
     public async Task OdemeEkle_receptionOrManager_recordsPaymentWithNowAndUser(OdemeTuru tur)
     {
-        var o = new Ortam();
+        var o = new Ortam(hizmetToplami: 250m);
 
         var odeme = await o.Servis.OdemeEkleAsync(100, tur, OdemeYontemi.Kart, 250m, Resepsiyon, "Kart slip 123");
 
@@ -147,5 +153,83 @@ public class OdemeServisiTests
             o.Servis.OdemeEkleAsync(404, OdemeTuru.Kapora, OdemeYontemi.Nakit, 100m, Resepsiyon));
 
         Assert.Contains("bulunamadı", hata.Message);
+    }
+
+    // --- D12: geçersiz tür/yöntem ve nihai ödeme sınırı ---
+
+    [Fact]
+    public async Task OdemeEkle_undefinedType_isRejected()
+    {
+        var o = new Ortam(hizmetToplami: 500m);
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.OdemeEkleAsync(100, (OdemeTuru)99, OdemeYontemi.Nakit, 100m, Resepsiyon));
+
+        Assert.Contains("Ödeme türü geçersiz", hata.Message);
+        Assert.Empty(o.Kayitlar.EklenenOdemeler);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_undefinedMethod_isRejected()
+    {
+        var o = new Ortam(hizmetToplami: 500m);
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.OdemeEkleAsync(100, OdemeTuru.Kapora, (OdemeYontemi)99, 100m, Resepsiyon));
+
+        Assert.Contains("Ödeme yöntemi geçersiz", hata.Message);
+        Assert.Empty(o.Kayitlar.EklenenOdemeler);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_finalPaymentEqualToBalance_isAllowed()
+    {
+        var o = new Ortam(mevcutOdenen: 200m, hizmetToplami: 500m);
+
+        var odeme = await o.Servis.OdemeEkleAsync(100, OdemeTuru.Nihai, OdemeYontemi.Nakit, 300m, Resepsiyon);
+
+        Assert.Equal(300m, odeme.Tutar);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_finalPaymentOverBalance_isRejectedWithBalanceInMessage()
+    {
+        var o = new Ortam(mevcutOdenen: 200m, hizmetToplami: 500m);
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.OdemeEkleAsync(100, OdemeTuru.Nihai, OdemeYontemi.Nakit, 300.01m, Resepsiyon));
+
+        Assert.Contains("bakiyeyi", hata.Message);
+        Assert.Contains("300,00", hata.Message);
+        Assert.Empty(o.Kayitlar.EklenenOdemeler);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_finalPaymentWhenNothingIsOwed_isRejected()
+    {
+        var o = new Ortam(mevcutOdenen: 500m, hizmetToplami: 500m);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.OdemeEkleAsync(100, OdemeTuru.Nihai, OdemeYontemi.Nakit, 1m, Resepsiyon));
+    }
+
+    [Fact]
+    public async Task OdemeEkle_depositMayExceedBalance_becauseTotalIsNotKnownYet()
+    {
+        var o = new Ortam(hizmetToplami: 100m);
+
+        var odeme = await o.Servis.OdemeEkleAsync(100, OdemeTuru.Kapora, OdemeYontemi.Nakit, 400m, Resepsiyon);
+
+        Assert.Equal(400m, odeme.Tutar);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_finalPaymentOnCancelledOrder_isLimitedByExaminationFeeNotParts()
+    {
+        // İptal edilmiş iş emrinde toplam O2'ye göre 0 (muayene alınmıyor): hizmet satırı olsa da nihai ödeme kabul edilmez.
+        var o = new Ortam(hizmetToplami: 500m, kapali: true);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.OdemeEkleAsync(100, OdemeTuru.Nihai, OdemeYontemi.Nakit, 100m, Resepsiyon));
     }
 }

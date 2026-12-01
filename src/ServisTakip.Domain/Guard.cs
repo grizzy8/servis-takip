@@ -54,6 +54,13 @@ internal static class Guard
             ? throw new DomainKuraliException($"{alanAdi} negatif olamaz.")
             : deger;
 
+    /// <summary>Enum değeri tanımlı olmalı; <c>(OdemeTuru)99</c> gibi dışarıdan gelen sayıları reddeder.</summary>
+    public static TEnum TanimliDeger<TEnum>(TEnum deger, string alanAdi)
+        where TEnum : struct, Enum =>
+        Enum.IsDefined(deger)
+            ? deger
+            : throw new DomainKuraliException($"{alanAdi} geçersiz.");
+
     /// <summary>Garanti süresi (gün): negatif olamaz, <see cref="AlanSinirlari.EnCokGarantiGun"/>'u aşamaz.</summary>
     public static int GarantiGun(int deger, string alanAdi)
     {

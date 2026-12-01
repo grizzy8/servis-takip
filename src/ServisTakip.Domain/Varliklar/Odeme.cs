@@ -57,6 +57,8 @@ public sealed class Odeme
         }
 
         Guard.Para(tutar, "Ödeme tutarı");
+        Guard.TanimliDeger(tur, "Ödeme türü");
+        Guard.TanimliDeger(yontem, "Ödeme yöntemi");
 
         if (tur == OdemeTuru.Iade && tutar > mevcutNetOdenen)
         {
