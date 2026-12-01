@@ -25,11 +25,11 @@ public sealed class VeriTohumlayici(
         ("Anakart", 48, ["Anakart"]),
     ];
 
-    public async Task TohumlaAsync(TohumSecenekleri secenekler, CancellationToken ct = default)
+    public async Task<TohumSonucu> TohumlaAsync(TohumSecenekleri secenekler, CancellationToken ct = default)
     {
         await using var baglam = await fabrika.CreateDbContextAsync(ct);
         await KategorileriTohumlaAsync(baglam, ct);
-        await YoneticiyiTohumlaAsync(baglam, secenekler, ct);
+        return await YoneticiyiTohumlaAsync(baglam, secenekler, ct);
     }
 
     private static async Task KategorileriTohumlaAsync(ServisTakipDbContext baglam, CancellationToken ct)
@@ -56,11 +56,11 @@ public sealed class VeriTohumlayici(
         await baglam.SaveChangesAsync(ct);
     }
 
-    private async Task YoneticiyiTohumlaAsync(ServisTakipDbContext baglam, TohumSecenekleri secenekler, CancellationToken ct)
+    private async Task<TohumSonucu> YoneticiyiTohumlaAsync(ServisTakipDbContext baglam, TohumSecenekleri secenekler, CancellationToken ct)
     {
         if (await baglam.Kullanicilar.AnyAsync(ct))
         {
-            return;
+            return TohumSonucu.Tamam;
         }
 
         var parolaHatasi = ParolaKurali.Dogrula(secenekler.YoneticiParola);
@@ -69,7 +69,7 @@ public sealed class VeriTohumlayici(
             gunluk.LogWarning(
                 "İlk yönetici oluşturulmadı: {Kullanici} ve {Parola} yapılandırılmalı (parola en az {Uzunluk} karakter).",
                 TohumSecenekleri.KullaniciAdiAnahtari, TohumSecenekleri.ParolaAnahtari, ParolaKurali.EnAzUzunluk);
-            return;
+            return TohumSonucu.YoneticiYapilandirmasiEksik;
         }
 
         try
@@ -79,10 +79,33 @@ public sealed class VeriTohumlayici(
             baglam.Kullanicilar.Add(yonetici);
             await baglam.SaveChangesAsync(ct);
             gunluk.LogInformation("İlk yönetici oluşturuldu: {Kullanici}", yonetici.KullaniciAdi);
+            return TohumSonucu.Tamam;
         }
         catch (DomainKuraliException hata)
         {
-            gunluk.LogWarning("İlk yönetici oluşturulamadı: {Neden}", hata.Message);
+            gunluk.LogError(hata, "İlk yönetici oluşturulamadı (yapılandırmadaki kullanıcı adı geçersiz olabilir): {Neden}", hata.Message);
+            return TohumSonucu.IlkYoneticiOlusturulamadi;
         }
+        catch (DbUpdateException hata)
+        {
+            return await BaskaOrnekOlusturduMuAsync(hata, ct);
+        }
+    }
+
+    /// <summary>
+    /// İki örnek aynı anda açılırsa ikisi de ilk yöneticiyi eklemeyi dener; benzersiz kullanıcı adı kısıtı birini reddeder.
+    /// Başarısız bağlam kullanılmaz (izlenen kayıt bozuk): yeni bağlamla kullanıcı olup olmadığına bakılır.
+    /// </summary>
+    private async Task<TohumSonucu> BaskaOrnekOlusturduMuAsync(DbUpdateException hata, CancellationToken ct)
+    {
+        await using var yeniBaglam = await fabrika.CreateDbContextAsync(ct);
+        if (await yeniBaglam.Kullanicilar.AnyAsync(ct))
+        {
+            gunluk.LogInformation("İlk yönetici başka bir uygulama örneği tarafından oluşturuldu.");
+            return TohumSonucu.Tamam;
+        }
+
+        gunluk.LogError(hata, "İlk yönetici veritabanına yazılamadı.");
+        return TohumSonucu.IlkYoneticiOlusturulamadi;
     }
 }

@@ -52,8 +52,9 @@ internal static class Program
             {
                 try
                 {
-                    host.Services.GetRequiredService<VeriTohumlayici>()
+                    var tohumSonucu = host.Services.GetRequiredService<VeriTohumlayici>()
                         .TohumlaAsync(host.Services.GetRequiredService<TohumSecenekleri>()).GetAwaiter().GetResult();
+                    TohumSonucunuBildir(tohumSonucu);
                 }
                 catch (Exception hata)
                 {
@@ -70,6 +71,26 @@ internal static class Program
         {
             Log.Information("Uygulama kapandı");
             Log.CloseAndFlush();
+        }
+    }
+
+    /// <summary>İlk yönetici oluşmadıysa kimse giriş yapamaz; bunu sessiz geçmek yerine kullanıcıya açıkça söyler.</summary>
+    private static void TohumSonucunuBildir(TohumSonucu sonuc)
+    {
+        var mesaj = sonuc switch
+        {
+            TohumSonucu.YoneticiYapilandirmasiEksik =>
+                "İlk yönetici hesabı oluşturulamadı: yönetici kullanıcı adı ve parolası (en az 8 karakter) yapılandırılmamış. " +
+                "User Secrets'a 'Seed:YoneticiKullaniciAdi' ve 'Seed:YoneticiParola' ekleyip uygulamayı yeniden başlatın.",
+            TohumSonucu.IlkYoneticiOlusturulamadi =>
+                "İlk yönetici hesabı oluşturulamadı. Yönetici kullanıcı adının geçerli olduğunu (küçük harf, rakam, '.', '_') " +
+                "kontrol edip uygulamayı yeniden başlatın. Ayrıntılar günlüğe yazıldı.",
+            _ => null,
+        };
+
+        if (mesaj is not null)
+        {
+            MessageBox.Show(mesaj, "Servis Takip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
