@@ -275,6 +275,25 @@ public class HizmetOdemeVeritabaniTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task ArizaTespiti_enteredByAssignedTechnician_unlocksOnayBekliyorEndToEnd()
+    {
+        var o = await KurAsync();
+        var isEmriId = await o.AtanmisIsEmriAsync();
+        await o.Islem.DurumDegistirAsync(new DurumDegistirmeIstegi(isEmriId, IsEmriDurumu.Incelemede), o.Teknisyen);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Islem.DurumDegistirAsync(new DurumDegistirmeIstegi(isEmriId, IsEmriDurumu.OnayBekliyor), o.Teknisyen));
+
+        await o.Islem.ArizaTespitiGirAsync(isEmriId, "Batarya şişmiş", 850m, o.Teknisyen);
+        var sonuc = await o.Islem.DurumDegistirAsync(new DurumDegistirmeIstegi(isEmriId, IsEmriDurumu.OnayBekliyor), o.Teknisyen);
+
+        Assert.Equal(IsEmriDurumu.OnayBekliyor, sonuc.Durum);
+        await using var baglam = o.Fabrika.CreateDbContext();
+        var kayit = await baglam.IsEmirleri.SingleAsync(i => i.Id == isEmriId);
+        Assert.Equal(("Batarya şişmiş", 850m), (kayit.ArizaTespiti, kayit.TahminiUcret));
+    }
+
+    [Fact]
     public async Task Iptal_withPartLines_keepsStockDeductedAndWarns()
     {
         var o = await KurAsync();

@@ -41,6 +41,26 @@ public sealed class IsEmriIslemServisi(
         }, ct);
     }
 
+    /// <summary>
+    /// Arıza tespitini ve tahmini ücreti (teklif) girer ya da düzeltir (I3). Teknisyen yalnızca kendisine atanan iş emrinde,
+    /// Yönetici her iş emrinde yapabilir; Onay Bekliyor'a geçiş bu bilgi olmadan yapılamaz (D14). Kilitli (kapanmış) iş emrinde
+    /// yalnızca Yönetici, neden girerek değiştirebilir (B2).
+    /// </summary>
+    /// <param name="kilitNedeni">Yalnızca kilitli iş emrinde Yönetici'nin zorunlu nedeni.</param>
+    public Task<IsEmri> ArizaTespitiGirAsync(
+        int isEmriId, string arizaTespiti, decimal? tahminiUcret, Oturum yapan, string? kilitNedeni = null, CancellationToken ct = default)
+    {
+        IsEmriYetkileri.KalemIslemiYapabilir(yapan, "Arıza tespiti girme");
+        var simdi = zaman.GetUtcNow().UtcDateTime;
+
+        return calistirici.CalistirAsync(isEmriId, kilitli =>
+        {
+            IsEmriYetkileri.TeknisyenKendiIsEmrinde(kilitli.IsEmri, yapan);
+            kilitli.IsEmri.ArizaTespitiGir(arizaTespiti, tahminiUcret, IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
+            return kilitli.IsEmri;
+        }, ct);
+    }
+
     /// <summary>Durumu değiştirir; uyarılara ihtiyaç duymayan çağıranlar için <see cref="DurumDegistirUyarilarlaAsync"/> sarmalayıcısı.</summary>
     public async Task<IsEmri> DurumDegistirAsync(DurumDegistirmeIstegi istek, Oturum yapan, CancellationToken ct = default) =>
         (await DurumDegistirUyarilarlaAsync(istek, yapan, ct)).IsEmri;

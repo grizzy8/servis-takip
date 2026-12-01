@@ -317,4 +317,106 @@ public class IsEmriIslemServisiTests
 
         Assert.Equal(IsEmriDurumu.Iptal, sonuc.Durum);
     }
+
+    // --- Arıza tespiti girişi (I3, D14) ---
+
+    private static async Task<Ortam> IncelemedeOrtamAsync()
+    {
+        var o = new Ortam();
+        await o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Incelemede), Teknisyen7);
+        return o;
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_assignedTechnician_savesFindingAndEstimate()
+    {
+        var o = await IncelemedeOrtamAsync();
+
+        var sonuc = await o.Servis.ArizaTespitiGirAsync(100, "Batarya şişmiş", 850m, Teknisyen7);
+
+        Assert.Equal(("Batarya şişmiş", 850m), (sonuc.ArizaTespiti, sonuc.TahminiUcret));
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_thenOnayBekliyor_isNowAllowed()
+    {
+        var o = await IncelemedeOrtamAsync();
+        await o.Servis.ArizaTespitiGirAsync(100, "Batarya şişmiş", 850m, Teknisyen7);
+
+        var sonuc = await o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.OnayBekliyor), Teknisyen7);
+
+        Assert.Equal(IsEmriDurumu.OnayBekliyor, sonuc.Durum);
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_managerOnAnyOpenOrder_isAllowed()
+    {
+        var o = await IncelemedeOrtamAsync();
+
+        var sonuc = await o.Servis.ArizaTespitiGirAsync(100, "Anakart", 2000m, Yonetici);
+
+        Assert.Equal("Anakart", sonuc.ArizaTespiti);
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_technicianOfAnotherOrder_isRefusedAndNothingChanges()
+    {
+        var o = await IncelemedeOrtamAsync();
+        var baskasi = new Oturum(8, "tek8", "T8", Rol.Teknisyen);
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.ArizaTespitiGirAsync(100, "Batarya", 100m, baskasi));
+
+        Assert.Contains("kendisine atanan", hata.Message);
+        Assert.Null(o.IsEmri.ArizaTespiti);
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_reception_isRefusedBeforeTouchingTheOrder()
+    {
+        var o = await IncelemedeOrtamAsync();
+        var oncekiCagri = o.Calistirici.CagriSayisi;
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.ArizaTespitiGirAsync(100, "Batarya", 100m, Resepsiyon));
+
+        Assert.Contains("Teknisyen veya Yönetici", hata.Message);
+        Assert.Equal(oncekiCagri, o.Calistirici.CagriSayisi);
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_whilePending_isRefused()
+    {
+        var o = new Ortam();
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.ArizaTespitiGirAsync(100, "Batarya", 100m, Teknisyen7));
+
+        Assert.Contains("incelemeye alındıktan sonra", hata.Message);
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_blankFinding_isRefusedAndKeepsPreviousFinding()
+    {
+        var o = await IncelemedeOrtamAsync();
+        await o.Servis.ArizaTespitiGirAsync(100, "İlk tespit", 100m, Teknisyen7);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.ArizaTespitiGirAsync(100, "  ", 200m, Teknisyen7));
+
+        Assert.Equal(("İlk tespit", 100m), (o.IsEmri.ArizaTespiti, o.IsEmri.TahminiUcret));
+    }
+
+    [Fact]
+    public async Task ArizaTespitiGir_closedOrder_technicianRefused_managerNeedsReasonAndLeavesAuditRecord()
+    {
+        var o = await IncelemedeOrtamAsync();
+        await o.Servis.ArizaTespitiGirAsync(100, "İlk tespit", 100m, Teknisyen7);
+        await o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Onarilamadi), Teknisyen7);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.ArizaTespitiGirAsync(100, "Düzeltme", 300m, Teknisyen7));
+        await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.ArizaTespitiGirAsync(100, "Düzeltme", 300m, Yonetici));
+        Assert.Equal("İlk tespit", o.IsEmri.ArizaTespiti);
+
+        await o.Servis.ArizaTespitiGirAsync(100, "Düzeltme", 300m, Yonetici, kilitNedeni: "Yanlış girilmişti");
+
+        Assert.Equal(("Düzeltme", 300m), (o.IsEmri.ArizaTespiti, o.IsEmri.TahminiUcret));
+        Assert.Single(o.IsEmri.KilitMudahaleleri);
+    }
 }
