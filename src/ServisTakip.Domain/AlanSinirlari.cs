@@ -33,4 +33,10 @@ public static class AlanSinirlari
     public const int ParcaAdi = 200;
     public const int UyumluModelNotu = 500;
     public const int StokNotu = 500;
+
+    /// <summary>Para alanları <c>numeric(12,2)</c>: en çok bu kadar ondalık basamak saklanır.</summary>
+    public const int ParaOndalikBasamak = 2;
+
+    /// <summary>Tek bir para değerinin makul üst sınırı (₺); sütun kapasitesinin (milyarlar) çok altındadır.</summary>
+    public const decimal EnCokPara = 10_000_000m;
 }

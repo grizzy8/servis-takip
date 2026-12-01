@@ -28,10 +28,26 @@ internal static class Guard
             ? throw new DomainKuraliException($"{alanAdi} en çok {enCok} karakter olabilir.")
             : deger;
 
-    public static decimal NegatifOlmayan(decimal deger, string alanAdi) =>
-        deger < 0
-            ? throw new DomainKuraliException($"{alanAdi} negatif olamaz.")
+    /// <summary>
+    /// Para tutarı: negatif olamaz, en çok 2 ondalık basamak içerir (veritabanı <c>numeric(12,2)</c> yuvarlamasın diye;
+    /// yuvarlama bellekteki ve okunan değeri ayrıştırıp bakiye == 0 kontrolünü bozardı) ve üst sınırı aşamaz.
+    /// </summary>
+    public static decimal Para(decimal deger, string alanAdi)
+    {
+        if (deger < 0)
+        {
+            throw new DomainKuraliException($"{alanAdi} negatif olamaz.");
+        }
+
+        if (decimal.Round(deger, AlanSinirlari.ParaOndalikBasamak) != deger)
+        {
+            throw new DomainKuraliException($"{alanAdi} en çok {AlanSinirlari.ParaOndalikBasamak} ondalık basamak içerebilir.");
+        }
+
+        return deger > AlanSinirlari.EnCokPara
+            ? throw new DomainKuraliException($"{alanAdi} en çok {AlanSinirlari.EnCokPara:0} ₺ olabilir.")
             : deger;
+    }
 
     public static int NegatifOlmayan(int deger, string alanAdi) =>
         deger < 0

@@ -56,6 +56,8 @@ public sealed class Odeme
             throw new DomainKuraliException("Ödeme tutarı sıfırdan büyük olmalıdır.");
         }
 
+        Guard.Para(tutar, "Ödeme tutarı");
+
         if (tur == OdemeTuru.Iade && tutar > mevcutNetOdenen)
         {
             throw new DomainKuraliException("İade, alınmış net ödemeyi aşamaz.");

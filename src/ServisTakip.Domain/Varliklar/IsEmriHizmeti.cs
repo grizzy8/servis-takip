@@ -39,7 +39,7 @@ public sealed class IsEmriHizmeti
             throw new DomainKuraliException("Pasif hizmet kalemi yeni iş emrine eklenemez.");
         }
 
-        var satirUcreti = Guard.NegatifOlmayan(ucret ?? hizmet.VarsayilanUcret, "Ücret");
+        var satirUcreti = Guard.Para(ucret ?? hizmet.VarsayilanUcret, "Ücret");
         var tarih = Guard.Utc(simdi, nameof(simdi));
         isEmri.KapanisKilidiKontrolu("Hizmet eklendi", yapan);
 
@@ -48,7 +48,7 @@ public sealed class IsEmriHizmeti
 
     public void UcretDegistir(IsEmri isEmri, decimal yeniUcret, IslemYapan? yapan = null)
     {
-        var temiz = Guard.NegatifOlmayan(yeniUcret, "Ücret");
+        var temiz = Guard.Para(yeniUcret, "Ücret");
         isEmri.KapanisKilidiKontrolu("Hizmet ücreti değiştirildi", yapan);
 
         Ucret = temiz;

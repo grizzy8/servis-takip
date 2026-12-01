@@ -85,7 +85,7 @@ public sealed class Parca
     {
         var yeniAd = Guard.DoluMetin(ad, "Parça adı", AlanSinirlari.ParcaAdi);
         var yeniTur = Guard.DoluMetin(parcaTuru, "Parça türü", AlanSinirlari.ParcaTuru);
-        var yeniFiyat = Guard.NegatifOlmayan(birimFiyat, "Birim fiyat");
+        var yeniFiyat = Guard.Para(birimFiyat, "Birim fiyat");
         var yeniEsik = Guard.NegatifOlmayan(kritikStokEsigi, "Kritik stok eşiği");
         var yeniGaranti = Guard.NegatifOlmayan(varsayilanGarantiGun, "Garanti süresi");
 

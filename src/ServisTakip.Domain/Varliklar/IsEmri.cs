@@ -94,7 +94,7 @@ public sealed class IsEmri
             ArizaSikayeti = Guard.DoluMetin(arizaSikayeti, "Arıza şikayeti", AlanSinirlari.ArizaSikayeti),
             KilitHesapOnayi = kilitHesapOnayi,
             VeriKaybiOnayi = veriKaybiOnayi,
-            MuayeneUcreti = Guard.NegatifOlmayan(muayeneUcreti, "Muayene ücreti"),
+            MuayeneUcreti = Guard.Para(muayeneUcreti, "Muayene ücreti"),
             MuayeneUcretiAlinir = muayeneUcretiAlinir,
             AcilisTarihi = Guard.Utc(acilisTarihi, nameof(acilisTarihi)),
             Aksesuarlar = Guard.IsteBagliMetin(aksesuarlar, "Aksesuarlar", AlanSinirlari.Aksesuarlar),
@@ -130,7 +130,7 @@ public sealed class IsEmri
         var tespit = Guard.DoluMetin(arizaTespiti, "Arıza tespiti", AlanSinirlari.ArizaTespiti);
         if (tahminiUcret is { } ucret)
         {
-            Guard.NegatifOlmayan(ucret, "Tahmini ücret");
+            Guard.Para(ucret, "Tahmini ücret");
         }
 
         KapanisKilidiKontrolu("Tahmini ücret ve tespit değiştirildi", yapan);
@@ -229,7 +229,7 @@ public sealed class IsEmri
             throw new DomainKuraliException("Muayene ücreti yalnızca İptal ya da Onarılamadı'ya geçerken değiştirilebilir.");
         }
 
-        Guard.NegatifOlmayan(muayene.Ucret, "Muayene ücreti");
+        Guard.Para(muayene.Ucret, "Muayene ücreti");
     }
 
     /// <returns>Geçiş yönetici müdahalesi ise true.</returns>
