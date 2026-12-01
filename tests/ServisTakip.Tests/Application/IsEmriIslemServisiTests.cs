@@ -236,4 +236,85 @@ public class IsEmriIslemServisiTests
 
         Assert.Contains("bulunamadı", hata.Message);
     }
+
+    // --- D5: İptal / Onarılamadı'da stoktan düşülmüş parça uyarısı ---
+
+    [Fact]
+    public async Task DurumDegistirUyarilarla_cancelWithPartLines_warnsThatStockStaysDeducted()
+    {
+        var o = new Ortam();
+
+        var sonuc = await o.Servis.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Iptal), Resepsiyon);
+
+        Assert.Equal(IsEmriDurumu.Iptal, sonuc.IsEmri.Durum);
+        var uyari = Assert.Single(sonuc.Uyarilar);
+        Assert.Contains("1 parça kalemi", uyari);
+        Assert.Contains("stok", uyari);
+    }
+
+    [Fact]
+    public async Task DurumDegistirUyarilarla_unrepairableWithPartLines_warns()
+    {
+        var o = new Ortam();
+        o.IsEmri.DurumDegistir(IsEmriDurumu.Incelemede, Rol.Teknisyen, 7, Simdi.AddDays(-1));
+
+        var sonuc = await o.Servis.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Onarilamadi), Teknisyen7);
+
+        Assert.Equal(IsEmriDurumu.Onarilamadi, sonuc.IsEmri.Durum);
+        Assert.Single(sonuc.Uyarilar);
+    }
+
+    [Fact]
+    public async Task DurumDegistirUyarilarla_cancelWithoutPartLines_hasNoWarning()
+    {
+        var o = new Ortam(parcaTutari: 0m);
+
+        var sonuc = await o.Servis.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Iptal), Resepsiyon);
+
+        Assert.Empty(sonuc.Uyarilar);
+    }
+
+    [Fact]
+    public async Task DurumDegistirUyarilarla_nonClosingTransitionWithPartLines_hasNoWarning()
+    {
+        var o = new Ortam();
+
+        var sonuc = await o.Servis.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Incelemede), Teknisyen7);
+
+        Assert.Empty(sonuc.Uyarilar);
+    }
+
+    [Fact]
+    public async Task DurumDegistirUyarilarla_closedToClosed_doesNotRepeatTheWarning()
+    {
+        var o = new Ortam();
+        await o.Servis.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Iptal), Resepsiyon);
+
+        var sonuc = await o.Servis.DurumDegistirUyarilarlaAsync(
+            new DurumDegistirmeIstegi(100, IsEmriDurumu.Onarilamadi, "Yanlış kapanış"), Yonetici);
+
+        Assert.Equal(IsEmriDurumu.Onarilamadi, sonuc.IsEmri.Durum);
+        Assert.Empty(sonuc.Uyarilar);
+    }
+
+    [Fact]
+    public async Task DurumDegistirUyarilarla_rejectedTransition_throwsInsteadOfReturningWarnings()
+    {
+        var o = new Ortam();
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Iptal), Teknisyen7));
+
+        Assert.Equal(IsEmriDurumu.Beklemede, o.IsEmri.Durum);
+    }
+
+    [Fact]
+    public async Task DurumDegistir_plainOverload_stillReturnsTheOrder()
+    {
+        var o = new Ortam();
+
+        var sonuc = await o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Iptal), Resepsiyon);
+
+        Assert.Equal(IsEmriDurumu.Iptal, sonuc.Durum);
+    }
 }

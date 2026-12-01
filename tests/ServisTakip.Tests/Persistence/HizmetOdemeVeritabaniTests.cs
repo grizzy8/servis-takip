@@ -275,6 +275,20 @@ public class HizmetOdemeVeritabaniTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task Iptal_withPartLines_keepsStockDeductedAndWarns()
+    {
+        var o = await KurAsync();
+        var isEmriId = await o.AtanmisIsEmriAsync();
+        var parcaId = await o.ParcaOlusturAsync(stok: 3, fiyat: 1000m);
+        await o.Parca.ParcaEkleAsync(isEmriId, parcaId, 2, o.Teknisyen);
+
+        var sonuc = await o.Islem.DurumDegistirUyarilarlaAsync(new DurumDegistirmeIstegi(isEmriId, IsEmriDurumu.Iptal), o.Resepsiyon);
+
+        Assert.Equal(1, await o.StokAsync(parcaId));
+        Assert.Contains("1 parça kalemi (2 adet)", Assert.Single(sonuc.Uyarilar));
+    }
+
+    [Fact]
     public async Task EndToEnd_partsServiceAndPayments_decideDeliveryByBalance()
     {
         var o = await KurAsync();

@@ -41,11 +41,16 @@ public sealed class IsEmriIslemServisi(
         }, ct);
     }
 
+    /// <summary>Durumu değiştirir; uyarılara ihtiyaç duymayan çağıranlar için <see cref="DurumDegistirUyarilarlaAsync"/> sarmalayıcısı.</summary>
+    public async Task<IsEmri> DurumDegistirAsync(DurumDegistirmeIstegi istek, Oturum yapan, CancellationToken ct = default) =>
+        (await DurumDegistirUyarilarlaAsync(istek, yapan, ct)).IsEmri;
+
     /// <summary>
     /// Durumu değiştirir. Teslim Edildi'de bakiye, iş emri satırı kilitliyken bu işlemin içinde hesaplanır;
     /// böylece hesapla geçiş arasında başka bir ödeme ya da parça araya giremez (D4).
+    /// İptal ya da Onarılamadı'ya geçişte iş emrinde parça satırı varsa stok otomatik değişmez; bu durum uyarı olarak döner (D5).
     /// </summary>
-    public Task<IsEmri> DurumDegistirAsync(DurumDegistirmeIstegi istek, Oturum yapan, CancellationToken ct = default)
+    public Task<DurumDegistirmeSonucu> DurumDegistirUyarilarlaAsync(DurumDegistirmeIstegi istek, Oturum yapan, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(istek);
         ArgumentNullException.ThrowIfNull(yapan);
@@ -53,12 +58,34 @@ public sealed class IsEmriIslemServisi(
         var simdi = zaman.GetUtcNow().UtcDateTime;
         return calistirici.CalistirAsync(istek.IsEmriId, kilitli =>
         {
+            var eskiDurum = kilitli.IsEmri.Durum;
             decimal? bakiye = istek.Hedef == IsEmriDurumu.TeslimEdildi ? TeslimBakiyesiHesapla(kilitli, istek.Sonuc) : null;
             kilitli.IsEmri.DurumDegistir(
                 istek.Hedef, yapan.Rol, yapan.KullaniciId, simdi, istek.YoneticiNedeni, istek.Sonuc, bakiye, istek.Muayene);
-            return kilitli.IsEmri;
+            return new DurumDegistirmeSonucu(kilitli.IsEmri, Uyarilar(kilitli, eskiDurum, istek.Hedef));
         }, ct);
     }
+
+    /// <summary>
+    /// Onarımsız kapanışa (İptal/Onarılamadı) geçilirken iş emrinde parça satırı varsa, o parçalar stoktan düşülmüş kalır
+    /// (satırlar kilitlenir, toplam yalnızca muayene ücretidir). Zaten onarımsız kapanmış bir iş emrinde tekrar uyarılmaz.
+    /// </summary>
+    private static IReadOnlyList<string> Uyarilar(KilitliIsEmri kilitli, IsEmriDurumu eskiDurum, IsEmriDurumu hedef)
+    {
+        if (!OnarimsizKapanisMi(hedef) || OnarimsizKapanisMi(eskiDurum) || kilitli.Parcalar.Count == 0)
+        {
+            return [];
+        }
+
+        var adet = kilitli.Parcalar.Sum(p => p.Adet);
+        return
+        [
+            $"İş emrinde stoktan düşülmüş {kilitli.Parcalar.Count} parça kalemi ({adet} adet) var; "
+            + $"{hedef} durumunda stok otomatik geri eklenmez. Parçalar sağlamsa stok düzeltmesi yapın.",
+        ];
+    }
+
+    private static bool OnarimsizKapanisMi(IsEmriDurumu durum) => durum is IsEmriDurumu.Iptal or IsEmriDurumu.Onarilamadi;
 
     /// <summary>
     /// Bakiye, geçişten SONRAKİ durum ve sonuçla hesaplanır: geçiş Sonuç'u da değiştirir (örn. İptal), bu da toplamı
