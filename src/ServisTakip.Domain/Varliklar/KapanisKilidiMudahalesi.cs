@@ -14,8 +14,8 @@ public sealed class KapanisKilidiMudahalesi
     {
         KullaniciId = kullaniciId;
         Tarih = Guard.Utc(tarih, nameof(tarih));
-        Islem = Guard.DoluMetin(islem, "İşlem");
-        Neden = Guard.DoluMetin(neden, "Neden");
+        Islem = Guard.DoluMetin(islem, "İşlem", AlanSinirlari.KilitIslemi);
+        Neden = Guard.DoluMetin(neden, "Neden", AlanSinirlari.KilitNedeni);
     }
 
     public int Id { get; private set; }

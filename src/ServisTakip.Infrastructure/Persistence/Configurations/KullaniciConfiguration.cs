@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -13,9 +14,9 @@ internal sealed class KullaniciConfiguration : IEntityTypeConfiguration<Kullanic
             t.HasCheckConstraint("CK_Kullanici_Rol", KisitSql.EnumIcinde<Rol>("Rol")));
 
         builder.HasKey(k => k.Id);
-        builder.Property(k => k.KullaniciAdi).HasMaxLength(64).IsRequired();
-        builder.Property(k => k.ParolaHash).HasMaxLength(256).IsRequired();
-        builder.Property(k => k.AdSoyad).HasMaxLength(200).IsRequired();
+        builder.Property(k => k.KullaniciAdi).HasMaxLength(AlanSinirlari.KullaniciAdi).IsRequired();
+        builder.Property(k => k.ParolaHash).HasMaxLength(AlanSinirlari.ParolaOzeti).IsRequired();
+        builder.Property(k => k.AdSoyad).HasMaxLength(AlanSinirlari.AdSoyad).IsRequired();
         builder.Property(k => k.Rol).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(k => k.Aktif).IsRequired();
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -21,9 +22,9 @@ internal sealed class CihazConfiguration : IEntityTypeConfiguration<Cihaz>
 
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Tur).HasConversion<string>().HasMaxLength(16).IsRequired();
-        builder.Property(c => c.Marka).HasMaxLength(100).IsRequired();
-        builder.Property(c => c.Model).HasMaxLength(100).IsRequired();
-        builder.Property(c => c.SeriNo).HasMaxLength(64);
+        builder.Property(c => c.Marka).HasMaxLength(AlanSinirlari.Marka).IsRequired();
+        builder.Property(c => c.Model).HasMaxLength(AlanSinirlari.Model).IsRequired();
+        builder.Property(c => c.SeriNo).HasMaxLength(AlanSinirlari.SeriNo);
         builder.Property(c => c.Aktif).IsRequired();
 
         builder.HasDiscriminator(c => c.Tur)
@@ -40,8 +41,8 @@ internal sealed class TelefonConfiguration : IEntityTypeConfiguration<Telefon>
 {
     public void Configure(EntityTypeBuilder<Telefon> builder)
     {
-        builder.Property(t => t.Imei1).HasMaxLength(20);
-        builder.Property(t => t.Imei2).HasMaxLength(20);
+        builder.Property(t => t.Imei1).HasMaxLength(AlanSinirlari.Imei);
+        builder.Property(t => t.Imei2).HasMaxLength(AlanSinirlari.Imei);
 
         builder.HasIndex(t => t.Imei1);
         builder.HasIndex(t => t.Imei2);
@@ -52,6 +53,6 @@ internal sealed class BilgisayarConfiguration : IEntityTypeConfiguration<Bilgisa
 {
     public void Configure(EntityTypeBuilder<Bilgisayar> builder)
     {
-        builder.Property(b => b.DonanimNotu).HasMaxLength(1000);
+        builder.Property(b => b.DonanimNotu).HasMaxLength(AlanSinirlari.DonanimNotu);
     }
 }

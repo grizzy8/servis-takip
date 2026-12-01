@@ -20,9 +20,9 @@ public sealed partial class Kullanici
                 "Kullanıcı adı yalnızca küçük harf (a-z), rakam, nokta ve alt çizgi içerebilir.");
         }
 
-        KullaniciAdi = ad;
-        ParolaHash = Guard.DoluMetin(parolaHash, "Parola özeti");
-        AdSoyad = Guard.DoluMetin(adSoyad, "Ad soyad");
+        KullaniciAdi = Guard.EnCok(ad, "Kullanıcı adı", AlanSinirlari.KullaniciAdi)!;
+        ParolaHash = Guard.DoluMetin(parolaHash, "Parola özeti", AlanSinirlari.ParolaOzeti);
+        AdSoyad = Guard.DoluMetin(adSoyad, "Ad soyad", AlanSinirlari.AdSoyad);
         Rol = rol;
         Aktif = true;
     }
@@ -40,7 +40,7 @@ public sealed partial class Kullanici
     public bool Aktif { get; private set; }
 
     public void ParolaHashDegistir(string yeniHash) =>
-        ParolaHash = Guard.DoluMetin(yeniHash, "Parola özeti");
+        ParolaHash = Guard.DoluMetin(yeniHash, "Parola özeti", AlanSinirlari.ParolaOzeti);
 
     /// <summary>
     /// Rolü değiştirir (K3). Açık iş emri olan teknisyenin rolünün değişmesi ya da yöneticinin kendi rolünü

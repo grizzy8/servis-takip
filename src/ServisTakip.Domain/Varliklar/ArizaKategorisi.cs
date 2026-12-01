@@ -9,7 +9,7 @@ public sealed class ArizaKategorisi
 
     public ArizaKategorisi(string ad, int tahminiSureSaat)
     {
-        Ad = Guard.DoluMetin(ad, "Kategori adı");
+        Ad = Guard.DoluMetin(ad, "Kategori adı", AlanSinirlari.KategoriAdi);
         TahminiSureSaat = SureKontrolu(tahminiSureSaat);
         Aktif = true;
     }

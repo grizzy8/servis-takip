@@ -88,17 +88,17 @@ public sealed class IsEmri
     {
         var isEmri = new IsEmri
         {
-            IsEmriNo = Guard.DoluMetin(isEmriNo, "İş emri numarası"),
+            IsEmriNo = Guard.DoluMetin(isEmriNo, "İş emri numarası", AlanSinirlari.IsEmriNo),
             CihazId = cihazId,
             OlusturanId = olusturanId,
-            ArizaSikayeti = Guard.DoluMetin(arizaSikayeti, "Arıza şikayeti"),
+            ArizaSikayeti = Guard.DoluMetin(arizaSikayeti, "Arıza şikayeti", AlanSinirlari.ArizaSikayeti),
             KilitHesapOnayi = kilitHesapOnayi,
             VeriKaybiOnayi = veriKaybiOnayi,
             MuayeneUcreti = Guard.NegatifOlmayan(muayeneUcreti, "Muayene ücreti"),
             MuayeneUcretiAlinir = muayeneUcretiAlinir,
             AcilisTarihi = Guard.Utc(acilisTarihi, nameof(acilisTarihi)),
-            Aksesuarlar = Guard.IsteBagliMetin(aksesuarlar),
-            OnDurum = Guard.IsteBagliMetin(onDurum),
+            Aksesuarlar = Guard.IsteBagliMetin(aksesuarlar, "Aksesuarlar", AlanSinirlari.Aksesuarlar),
+            OnDurum = Guard.IsteBagliMetin(onDurum, "Ön durum", AlanSinirlari.OnDurum),
             OncekiIsEmriId = oncekiIsEmriId,
             Durum = IsEmriDurumu.Beklemede,
             AiSonucDurumu = AiSonucDurumu.Cagrilmadi,
@@ -127,7 +127,7 @@ public sealed class IsEmri
     /// </summary>
     public void ArizaTespitiGir(string arizaTespiti, decimal? tahminiUcret, IslemYapan? yapan = null)
     {
-        var tespit = Guard.DoluMetin(arizaTespiti, "Arıza tespiti");
+        var tespit = Guard.DoluMetin(arizaTespiti, "Arıza tespiti", AlanSinirlari.ArizaTespiti);
         if (tahminiUcret is { } ucret)
         {
             Guard.NegatifOlmayan(ucret, "Tahmini ücret");

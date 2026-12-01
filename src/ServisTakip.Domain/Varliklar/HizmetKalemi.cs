@@ -33,7 +33,7 @@ public sealed class HizmetKalemi
 
     private void DegerleriAta(string ad, decimal ucret, int garantiGun)
     {
-        var yeniAd = Guard.DoluMetin(ad, "Hizmet adı");
+        var yeniAd = Guard.DoluMetin(ad, "Hizmet adı", AlanSinirlari.HizmetAdi);
         var yeniUcret = Guard.NegatifOlmayan(ucret, "Ücret");
         var yeniGaranti = Guard.NegatifOlmayan(garantiGun, "Garanti süresi");
 

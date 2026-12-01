@@ -83,15 +83,15 @@ public sealed class Parca
         int kritikStokEsigi,
         int varsayilanGarantiGun)
     {
-        var yeniAd = Guard.DoluMetin(ad, "Parça adı");
-        var yeniTur = Guard.DoluMetin(parcaTuru, "Parça türü");
+        var yeniAd = Guard.DoluMetin(ad, "Parça adı", AlanSinirlari.ParcaAdi);
+        var yeniTur = Guard.DoluMetin(parcaTuru, "Parça türü", AlanSinirlari.ParcaTuru);
         var yeniFiyat = Guard.NegatifOlmayan(birimFiyat, "Birim fiyat");
         var yeniEsik = Guard.NegatifOlmayan(kritikStokEsigi, "Kritik stok eşiği");
         var yeniGaranti = Guard.NegatifOlmayan(varsayilanGarantiGun, "Garanti süresi");
 
         Ad = yeniAd;
         ParcaTuru = yeniTur;
-        UyumluModelNotu = Guard.IsteBagliMetin(uyumluModelNotu);
+        UyumluModelNotu = Guard.IsteBagliMetin(uyumluModelNotu, "Uyumlu model notu", AlanSinirlari.UyumluModelNotu);
         BirimFiyat = yeniFiyat;
         KritikStokEsigi = yeniEsik;
         VarsayilanGarantiGun = yeniGaranti;

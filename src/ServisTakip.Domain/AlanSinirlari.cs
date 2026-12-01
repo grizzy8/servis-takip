@@ -1,0 +1,36 @@
+namespace ServisTakip.Domain;
+
+/// <summary>
+/// Metin alanlarının en çok karakter sayıları. Hem varlık doğrulaması (<c>Guard</c>) hem de veritabanı eşlemeleri
+/// (<c>HasMaxLength</c>) bu sabitleri kullanır; böylece ikisi birbirinden ayrışamaz ve aşım, veritabanı hatası
+/// yerine anlaşılır bir <see cref="DomainKuraliException"/> olarak döner.
+/// </summary>
+public static class AlanSinirlari
+{
+    public const int KategoriAdi = 100;
+    public const int Marka = 100;
+    public const int Model = 100;
+    public const int SeriNo = 64;
+    public const int Imei = 20;
+    public const int DonanimNotu = 1000;
+    public const int HizmetAdi = 200;
+    public const int IsEmriNo = 32;
+    public const int ArizaSikayeti = 2000;
+    public const int Aksesuarlar = 1000;
+    public const int OnDurum = 1000;
+    public const int ArizaTespiti = 2000;
+    public const int DurumNedeni = 1000;
+    public const int KilitIslemi = 200;
+    public const int KilitNedeni = 1000;
+    public const int ParcaTuru = 64;
+    public const int KullaniciAdi = 64;
+    public const int ParolaOzeti = 256;
+    public const int AdSoyad = 200;
+    public const int Telefon = 40;
+    public const int Eposta = 254;
+    public const int MusteriNotu = 2000;
+    public const int OdemeNotu = 500;
+    public const int ParcaAdi = 200;
+    public const int UyumluModelNotu = 500;
+    public const int StokNotu = 500;
+}

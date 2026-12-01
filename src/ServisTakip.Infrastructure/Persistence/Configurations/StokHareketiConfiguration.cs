@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -28,7 +29,7 @@ internal sealed class StokHareketiConfiguration : IEntityTypeConfiguration<StokH
         builder.HasKey(h => h.Id);
         builder.Property(h => h.Tur).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(h => h.Tarih).HasColumnType("timestamp with time zone").IsRequired();
-        builder.Property(h => h.Not).HasMaxLength(500);
+        builder.Property(h => h.Not).HasMaxLength(AlanSinirlari.StokNotu);
 
         builder.HasOne<Parca>().WithMany().HasForeignKey(h => h.ParcaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<IsEmri>().WithMany().HasForeignKey(h => h.IsEmriId).OnDelete(DeleteBehavior.Restrict);

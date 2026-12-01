@@ -21,7 +21,7 @@ public sealed class Odeme
         Tutar = tutar;
         KullaniciId = kullaniciId;
         Tarih = tarih;
-        Not = Guard.IsteBagliMetin(not);
+        Not = Guard.IsteBagliMetin(not, "Ödeme notu", AlanSinirlari.OdemeNotu);
     }
 
     public int Id { get; private set; }

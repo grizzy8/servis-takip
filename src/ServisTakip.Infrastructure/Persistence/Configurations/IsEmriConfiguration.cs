@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -18,16 +19,16 @@ internal sealed class IsEmriConfiguration : IEntityTypeConfiguration<IsEmri>
         // Bileşik FK'nın (OncekiIsEmriId, CihazId) hedefi: önceki iş emri aynı cihaza ait olmak zorunda (§7).
         builder.HasAlternateKey(i => new { i.Id, i.CihazId });
 
-        builder.Property(i => i.IsEmriNo).HasMaxLength(32).IsRequired();
+        builder.Property(i => i.IsEmriNo).HasMaxLength(AlanSinirlari.IsEmriNo).IsRequired();
         builder.Property(i => i.Durum).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(i => i.Sonuc).HasConversion<string>().HasMaxLength(32);
         builder.Property(i => i.AiSonucDurumu).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(i => i.AcilisTarihi).HasColumnType(ZamanTuru).IsRequired();
         builder.Property(i => i.TeslimTarihi).HasColumnType(ZamanTuru);
-        builder.Property(i => i.ArizaSikayeti).HasMaxLength(2000).IsRequired();
-        builder.Property(i => i.Aksesuarlar).HasMaxLength(1000);
-        builder.Property(i => i.OnDurum).HasMaxLength(1000);
-        builder.Property(i => i.ArizaTespiti).HasMaxLength(2000);
+        builder.Property(i => i.ArizaSikayeti).HasMaxLength(AlanSinirlari.ArizaSikayeti).IsRequired();
+        builder.Property(i => i.Aksesuarlar).HasMaxLength(AlanSinirlari.Aksesuarlar);
+        builder.Property(i => i.OnDurum).HasMaxLength(AlanSinirlari.OnDurum);
+        builder.Property(i => i.ArizaTespiti).HasMaxLength(AlanSinirlari.ArizaTespiti);
         builder.Property(i => i.TahminiUcret).HasPrecision(12, 2);
         builder.Property(i => i.MuayeneUcreti).HasPrecision(12, 2).IsRequired();
 

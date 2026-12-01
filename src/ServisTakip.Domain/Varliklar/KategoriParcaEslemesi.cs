@@ -10,7 +10,7 @@ public sealed class KategoriParcaEslemesi
     public KategoriParcaEslemesi(int arizaKategorisiId, string parcaTuru)
     {
         ArizaKategorisiId = arizaKategorisiId;
-        ParcaTuru = Guard.DoluMetin(parcaTuru, "Parça türü");
+        ParcaTuru = Guard.DoluMetin(parcaTuru, "Parça türü", AlanSinirlari.ParcaTuru);
     }
 
     public int Id { get; private set; }

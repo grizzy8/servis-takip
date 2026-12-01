@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -16,7 +17,7 @@ internal sealed class HizmetKalemiConfiguration : IEntityTypeConfiguration<Hizme
         });
 
         builder.HasKey(h => h.Id);
-        builder.Property(h => h.Ad).HasMaxLength(200).IsRequired();
+        builder.Property(h => h.Ad).HasMaxLength(AlanSinirlari.HizmetAdi).IsRequired();
         builder.Property(h => h.VarsayilanUcret).HasPrecision(12, 2).IsRequired();
     }
 }

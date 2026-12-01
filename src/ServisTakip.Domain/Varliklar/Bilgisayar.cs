@@ -17,5 +17,5 @@ public sealed class Bilgisayar : Cihaz
     public string? DonanimNotu { get; private set; }
 
     public void DonanimNotuDegistir(string? donanimNotu) =>
-        DonanimNotu = Guard.IsteBagliMetin(donanimNotu);
+        DonanimNotu = Guard.IsteBagliMetin(donanimNotu, "Donanım notu", AlanSinirlari.DonanimNotu);
 }

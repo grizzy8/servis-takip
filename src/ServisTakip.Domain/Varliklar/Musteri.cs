@@ -38,14 +38,14 @@ public sealed class Musteri
 
     public void AdSoyadDegistir(string adSoyad)
     {
-        var temiz = Guard.DoluMetin(adSoyad, "Ad soyad");
+        var temiz = Guard.DoluMetin(adSoyad, "Ad soyad", AlanSinirlari.AdSoyad);
         AdSoyad = temiz;
         AramaAdi = Normalizer.AramaAdi(temiz);
     }
 
     public void TelefonDegistir(string telefon)
     {
-        var temiz = Guard.DoluMetin(telefon, "Telefon");
+        var temiz = Guard.DoluMetin(telefon, "Telefon", AlanSinirlari.Telefon);
         var norm = Normalizer.Telefon(temiz);
         if (norm.Length == 0)
         {
@@ -58,8 +58,8 @@ public sealed class Musteri
 
     public void IletisimNotuGuncelle(string? eposta, string? not)
     {
-        Eposta = Guard.IsteBagliMetin(eposta);
-        Not = Guard.IsteBagliMetin(not);
+        Eposta = Guard.IsteBagliMetin(eposta, "E-posta", AlanSinirlari.Eposta);
+        Not = Guard.IsteBagliMetin(not, "Müşteri notu", AlanSinirlari.MusteriNotu);
     }
 
     public void Pasiflestir() => Aktif = false;

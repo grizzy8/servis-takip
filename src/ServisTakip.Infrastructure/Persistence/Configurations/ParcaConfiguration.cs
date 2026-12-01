@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -18,9 +19,9 @@ internal sealed class ParcaConfiguration : IEntityTypeConfiguration<Parca>
         });
 
         builder.HasKey(p => p.Id);
-        builder.Property(p => p.Ad).HasMaxLength(200).IsRequired();
-        builder.Property(p => p.ParcaTuru).HasMaxLength(64).IsRequired();
-        builder.Property(p => p.UyumluModelNotu).HasMaxLength(500);
+        builder.Property(p => p.Ad).HasMaxLength(AlanSinirlari.ParcaAdi).IsRequired();
+        builder.Property(p => p.ParcaTuru).HasMaxLength(AlanSinirlari.ParcaTuru).IsRequired();
+        builder.Property(p => p.UyumluModelNotu).HasMaxLength(AlanSinirlari.UyumluModelNotu);
         builder.Property(p => p.BirimFiyat).HasPrecision(12, 2).IsRequired();
         builder.Property(p => p.Surum).IsRowVersion();
     }

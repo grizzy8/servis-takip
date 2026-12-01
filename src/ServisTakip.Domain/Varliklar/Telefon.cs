@@ -29,7 +29,10 @@ public sealed class Telefon : Cihaz
 
     public void ImeiGuncelle(string? imei1, string? imei2)
     {
-        Imei1 = Normalizer.Imei(imei1);
-        Imei2 = Normalizer.Imei(imei2);
+        var yeniImei1 = Guard.EnCok(Normalizer.Imei(imei1), "IMEI 1", AlanSinirlari.Imei);
+        var yeniImei2 = Guard.EnCok(Normalizer.Imei(imei2), "IMEI 2", AlanSinirlari.Imei);
+
+        Imei1 = yeniImei1;
+        Imei2 = yeniImei2;
     }
 }

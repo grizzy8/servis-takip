@@ -19,9 +19,9 @@ public abstract class Cihaz
     {
         MusteriId = musteriId;
         Tur = tur;
-        Marka = Guard.DoluMetin(marka, "Marka");
-        Model = Guard.DoluMetin(model, "Model");
-        SeriNo = Normalizer.SeriNo(seriNo);
+        Marka = Guard.DoluMetin(marka, "Marka", AlanSinirlari.Marka);
+        Model = Guard.DoluMetin(model, "Model", AlanSinirlari.Model);
+        SeriNo = Guard.EnCok(Normalizer.SeriNo(seriNo), "Seri no", AlanSinirlari.SeriNo);
         Aktif = true;
     }
 
@@ -41,12 +41,13 @@ public abstract class Cihaz
 
     public void BilgiGuncelle(string marka, string model, string? seriNo)
     {
-        var yeniMarka = Guard.DoluMetin(marka, "Marka");
-        var yeniModel = Guard.DoluMetin(model, "Model");
+        var yeniMarka = Guard.DoluMetin(marka, "Marka", AlanSinirlari.Marka);
+        var yeniModel = Guard.DoluMetin(model, "Model", AlanSinirlari.Model);
+        var yeniSeriNo = Guard.EnCok(Normalizer.SeriNo(seriNo), "Seri no", AlanSinirlari.SeriNo);
 
         Marka = yeniMarka;
         Model = yeniModel;
-        SeriNo = Normalizer.SeriNo(seriNo);
+        SeriNo = yeniSeriNo;
     }
 
     public void Pasiflestir() => Aktif = false;

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Infrastructure.Persistence.Configurations;
@@ -12,7 +13,7 @@ internal sealed class ArizaKategorisiConfiguration : IEntityTypeConfiguration<Ar
             t.HasCheckConstraint("CK_ArizaKategorisi_TahminiSureSaat", "\"TahminiSureSaat\" > 0"));
 
         builder.HasKey(k => k.Id);
-        builder.Property(k => k.Ad).HasMaxLength(100).IsRequired();
+        builder.Property(k => k.Ad).HasMaxLength(AlanSinirlari.KategoriAdi).IsRequired();
         builder.Property(k => k.TahminiSureSaat).IsRequired();
         builder.Property(k => k.Aktif).IsRequired();
 

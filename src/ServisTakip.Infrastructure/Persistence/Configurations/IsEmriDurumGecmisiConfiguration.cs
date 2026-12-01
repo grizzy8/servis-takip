@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -25,7 +26,7 @@ internal sealed class IsEmriDurumGecmisiConfiguration : IEntityTypeConfiguration
         builder.Property(g => g.EskiDurum).HasConversion<string>().HasMaxLength(32);
         builder.Property(g => g.YeniDurum).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(g => g.Tarih).HasColumnType("timestamp with time zone").IsRequired();
-        builder.Property(g => g.Neden).HasMaxLength(1000);
+        builder.Property(g => g.Neden).HasMaxLength(AlanSinirlari.DurumNedeni);
 
         builder.HasOne<Kullanici>().WithMany().HasForeignKey(g => g.KullaniciId).OnDelete(DeleteBehavior.Restrict);
 

@@ -32,7 +32,7 @@ public sealed class IsEmriDurumGecmisi
         KullaniciId = kullaniciId;
         Tarih = Guard.Utc(tarih, nameof(tarih));
         YoneticiMudahalesi = yoneticiMudahalesi;
-        Neden = Guard.IsteBagliMetin(neden);
+        Neden = Guard.IsteBagliMetin(neden, "Neden", AlanSinirlari.DurumNedeni);
     }
 
     public int Id { get; private set; }

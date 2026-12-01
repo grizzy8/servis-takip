@@ -20,7 +20,7 @@ public sealed class StokHareketi
         IsEmriId = isEmriId;
         KullaniciId = kullaniciId;
         Tarih = Guard.Utc(tarih, nameof(tarih));
-        Not = Guard.IsteBagliMetin(not);
+        Not = Guard.IsteBagliMetin(not, "Stok notu", AlanSinirlari.StokNotu);
     }
 
     public int Id { get; private set; }

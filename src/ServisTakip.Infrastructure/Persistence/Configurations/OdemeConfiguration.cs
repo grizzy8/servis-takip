@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
 
@@ -21,7 +22,7 @@ internal sealed class OdemeConfiguration : IEntityTypeConfiguration<Odeme>
         builder.Property(o => o.Yontem).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(o => o.Tutar).HasPrecision(12, 2).IsRequired();
         builder.Property(o => o.Tarih).HasColumnType("timestamp with time zone").IsRequired();
-        builder.Property(o => o.Not).HasMaxLength(500);
+        builder.Property(o => o.Not).HasMaxLength(AlanSinirlari.OdemeNotu);
 
         builder.HasOne<IsEmri>().WithMany().HasForeignKey(o => o.IsEmriId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Kullanici>().WithMany().HasForeignKey(o => o.KullaniciId).OnDelete(DeleteBehavior.Restrict);
