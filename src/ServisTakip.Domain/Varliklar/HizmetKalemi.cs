@@ -35,7 +35,7 @@ public sealed class HizmetKalemi
     {
         var yeniAd = Guard.DoluMetin(ad, "Hizmet adı", AlanSinirlari.HizmetAdi);
         var yeniUcret = Guard.Para(ucret, "Ücret");
-        var yeniGaranti = Guard.NegatifOlmayan(garantiGun, "Garanti süresi");
+        var yeniGaranti = Guard.GarantiGun(garantiGun, "Garanti süresi");
 
         Ad = yeniAd;
         VarsayilanUcret = yeniUcret;

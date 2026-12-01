@@ -9,7 +9,15 @@ public static class Garanti
     public static DateTime? Bitis(DateTime teslimTarihi, int garantiGun)
     {
         Guard.Utc(teslimTarihi, nameof(teslimTarihi));
-        return garantiGun > 0 ? teslimTarihi.AddDays(garantiGun) : null;
+        if (garantiGun <= 0)
+        {
+            return null;
+        }
+
+        // Sınır katalogda zaten uygulanır; yine de eski/bozuk kayıt tarih taşmasıyla (ArgumentOutOfRangeException)
+        // patlamasın, anlaşılır bir kural hatası olsun.
+        Guard.GarantiGun(garantiGun, "Garanti süresi");
+        return teslimTarihi.AddDays(garantiGun);
     }
 
     public static bool Kapsamda(DateTime teslimTarihi, int garantiGun, DateTime simdi)

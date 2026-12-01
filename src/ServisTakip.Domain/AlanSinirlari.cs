@@ -34,6 +34,9 @@ public static class AlanSinirlari
     public const int UyumluModelNotu = 500;
     public const int StokNotu = 500;
 
+    /// <summary>Garanti süresinin üst sınırı (gün): 10 yıl; katalogdaki yazım hatası (örn. 9999999) sonradan tarih taşmasına yol açmasın.</summary>
+    public const int EnCokGarantiGun = 3650;
+
     /// <summary>Para alanları <c>numeric(12,2)</c>: en çok bu kadar ondalık basamak saklanır.</summary>
     public const int ParaOndalikBasamak = 2;
 

@@ -1,5 +1,6 @@
 using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
+using ServisTakip.Domain.Hesaplama;
 using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Domain;
@@ -102,5 +103,53 @@ public class ParaTests
         Assert.Throws<DomainKuraliException>(() => parca.KartBilgisiGuncelle("Yeni ad", "Ekran", null, 10.999m, 1, 30));
 
         Assert.Equal((100m, "Ekran"), (parca.BirimFiyat, parca.Ad));
+    }
+}
+
+/// <summary>Garanti süresi (gün) üst sınırı: katalogdaki yazım hatası (örn. 9999999) sonradan iş emri açarken patlamasın.</summary>
+public class GarantiSinirTests
+{
+    private static readonly DateTime Teslim = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+
+    private static void Kontrol(Action<int> olustur)
+    {
+        olustur(0);
+        olustur(AlanSinirlari.EnCokGarantiGun);
+
+        var fazla = Assert.Throws<DomainKuraliException>(() => olustur(AlanSinirlari.EnCokGarantiGun + 1));
+        Assert.Contains($"en çok {AlanSinirlari.EnCokGarantiGun} gün", fazla.Message);
+        Assert.Throws<DomainKuraliException>(() => olustur(9999999));
+        Assert.Throws<DomainKuraliException>(() => olustur(int.MaxValue));
+        Assert.Throws<DomainKuraliException>(() => olustur(-1));
+    }
+
+    [Fact]
+    public void ParcaVarsayilanGarantisi() => Kontrol(g => _ = new Parca("Ekran", "Ekran", 10m, 1, g));
+
+    [Fact]
+    public void ParcaKartGuncelleme() =>
+        Kontrol(g => new Parca("Ekran", "Ekran", 10m, 1, 30).KartBilgisiGuncelle("Ekran", "Ekran", null, 10m, 1, g));
+
+    [Fact]
+    public void HizmetVarsayilanGarantisi() => Kontrol(g => _ = new HizmetKalemi("İşçilik", 10m, g));
+
+    [Fact]
+    public void HizmetGuncelleme() => Kontrol(g => new HizmetKalemi("İşçilik", 10m, 30).Guncelle("İşçilik", 10m, g));
+
+    [Fact]
+    public void Bitis_atLimitWorks_beyondLimitIsARuleErrorNotAnArgumentError()
+    {
+        Assert.Equal(Teslim.AddDays(3650), Garanti.Bitis(Teslim, AlanSinirlari.EnCokGarantiGun));
+
+        var hata = Assert.Throws<DomainKuraliException>(() => Garanti.Bitis(Teslim, int.MaxValue));
+        Assert.Contains("en çok 3650 gün", hata.Message);
+        Assert.Throws<DomainKuraliException>(() => Garanti.Kapsamda(Teslim, 9999999, Teslim.AddDays(1)));
+    }
+
+    [Fact]
+    public void Bitis_zeroOrNegativeMeansNoWarranty()
+    {
+        Assert.Null(Garanti.Bitis(Teslim, 0));
+        Assert.Null(Garanti.Bitis(Teslim, -5));
     }
 }

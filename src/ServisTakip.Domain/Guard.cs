@@ -54,6 +54,15 @@ internal static class Guard
             ? throw new DomainKuraliException($"{alanAdi} negatif olamaz.")
             : deger;
 
+    /// <summary>Garanti süresi (gün): negatif olamaz, <see cref="AlanSinirlari.EnCokGarantiGun"/>'u aşamaz.</summary>
+    public static int GarantiGun(int deger, string alanAdi)
+    {
+        NegatifOlmayan(deger, alanAdi);
+        return deger > AlanSinirlari.EnCokGarantiGun
+            ? throw new DomainKuraliException($"{alanAdi} en çok {AlanSinirlari.EnCokGarantiGun} gün olabilir.")
+            : deger;
+    }
+
     /// <summary>Tarih-saatler UTC saklanır (Npgsql yerel saatli yazmayı reddeder).</summary>
     public static DateTime Utc(DateTime deger, string alanAdi) =>
         deger.Kind != DateTimeKind.Utc

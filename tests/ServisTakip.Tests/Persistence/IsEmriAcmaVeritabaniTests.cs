@@ -162,6 +162,35 @@ public class IsEmriAcmaVeritabaniTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task OncekiniDegerlendir_legacyHugeWarrantyInDatabase_isARuleErrorNotAnUnhandledArgumentError()
+    {
+        var o = await KurAsync();
+        var onceki = await o.Servis.AcAsync(Istek(o.CihazId), Resepsiyon(o));
+        var acilis = o.Zaman.Simdi;
+
+        await using (var baglam = o.Fabrika.CreateDbContext())
+        {
+            var ie = await baglam.IsEmirleri.SingleAsync(i => i.Id == onceki.IsEmri.Id);
+            var parca = new Parca("Ekran Paneli", "Ekran", 1000m, 2, 90);
+            baglam.Add(parca);
+            await baglam.SaveChangesAsync();
+            baglam.Add(KullanilanParca.Ekle(ie, parca, 1, acilis.AddHours(1)));
+            await baglam.SaveChangesAsync();
+            ie.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, o.KullaniciId, acilis.AddDays(2), "test", IsEmriSonucu.Onarildi, 0m);
+            await baglam.SaveChangesAsync();
+
+            // Sınır getirilmeden önce yazılmış bozuk veri: domain bunu artık üretemez, doğrudan SQL ile yazılır.
+            await baglam.KullanilanParcalar.ExecuteUpdateAsync(s => s.SetProperty(k => k.GarantiGun, 9999999));
+        }
+
+        o.Zaman.Simdi = acilis.AddDays(12);
+        var hata = await Record.ExceptionAsync(() => o.Servis.OncekiniDegerlendirAsync(o.CihazId, onceki.IsEmri.Id));
+
+        Assert.IsType<DomainKuraliException>(hata);
+        Assert.Contains("en çok 3650 gün", hata.Message);
+    }
+
+    [Fact]
     public async Task OncekiniDegerlendir_afterWarrantyEnds_isNotCovered()
     {
         var o = await KurAsync();
