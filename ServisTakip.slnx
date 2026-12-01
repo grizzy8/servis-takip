@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ServisTakip.Application/ServisTakip.Application.csproj" />
+    <Project Path="src/ServisTakip.Domain/ServisTakip.Domain.csproj" />
+    <Project Path="src/ServisTakip.Infrastructure/ServisTakip.Infrastructure.csproj" />
+    <Project Path="src/ServisTakip.UI/ServisTakip.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ServisTakip.Tests/ServisTakip.Tests.csproj" />
+  </Folder>
+</Solution>
