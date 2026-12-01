@@ -24,6 +24,9 @@ public class GirisServisiTests
     {
         public string? SonSorgulanan { get; private set; }
 
+        public Task<Kullanici?> IdIleBulAsync(int id, CancellationToken ct = default) =>
+            Task.FromResult(kullanicilar.FirstOrDefault(k => k.Id == id));
+
         public Task<Kullanici?> KullaniciAdiylaBulAsync(string kullaniciAdi, CancellationToken ct = default)
         {
             SonSorgulanan = kullaniciAdi;

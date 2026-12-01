@@ -79,6 +79,8 @@ internal static class Program
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IIsEmriDeposu, EfIsEmriDeposu>();
         builder.Services.AddSingleton<IsEmriAcmaServisi>();
+        builder.Services.AddSingleton<IKilitliIsEmriCalistirici, EfKilitliIsEmriCalistirici>();
+        builder.Services.AddSingleton<IsEmriIslemServisi>();
         builder.Services.AddSingleton<VeriTohumlayici>();
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],

@@ -1,0 +1,239 @@
+using ServisTakip.Application.IsEmirleri;
+using ServisTakip.Application.Kimlik;
+using ServisTakip.Domain;
+using ServisTakip.Domain.Enums;
+using ServisTakip.Domain.Varliklar;
+using static ServisTakip.Tests.TestYardimcilari;
+
+namespace ServisTakip.Tests.Application;
+
+public class IsEmriIslemServisiTests
+{
+    private static readonly DateTime Simdi = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+
+    private sealed class SahteCalistirici(KilitliIsEmri? kayit) : IKilitliIsEmriCalistirici
+    {
+        public int CagriSayisi { get; private set; }
+
+        public Task<T> CalistirAsync<T>(int isEmriId, Func<KilitliIsEmri, T> islem, CancellationToken ct = default)
+        {
+            CagriSayisi++;
+            if (kayit is null || kayit.IsEmri.Id != isEmriId)
+            {
+                throw new DomainKuraliException("İş emri bulunamadı.");
+            }
+
+            return Task.FromResult(islem(kayit));
+        }
+    }
+
+    private sealed class SahteKullaniciDeposu(params Kullanici[] liste) : IKullaniciDeposu
+    {
+        public Task<Kullanici?> IdIleBulAsync(int id, CancellationToken ct = default) => Task.FromResult(liste.FirstOrDefault(k => k.Id == id));
+        public Task<Kullanici?> KullaniciAdiylaBulAsync(string ad, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    private static Kullanici Kisi(int id, string ad, Rol rol, bool aktif = true)
+    {
+        var k = new Kullanici(ad, "hash", ad, rol);
+        IdAta(k, id);
+        if (!aktif) { k.Pasiflestir(); }
+        return k;
+    }
+
+    private static readonly Oturum Resepsiyon = new(5, "resepsiyon", "R", Rol.Resepsiyon);
+    private static readonly Oturum Yonetici = new(1, "admin", "A", Rol.Yonetici);
+    private static readonly Oturum Teknisyen7 = new(7, "tek7", "T7", Rol.Teknisyen);
+
+    private sealed class Ortam
+    {
+        public Ortam(decimal parcaTutari = 1000m, decimal odenen = 0m)
+        {
+            IsEmri = IsEmri.Ac("2026-000001", 10, 5, "Ekran", true, true, 0m, false, Simdi.AddDays(-3));
+            IdAta(IsEmri, 100);
+            IsEmri.TeknisyenAta(7);
+
+            var parcalar = new List<KullanilanParca>();
+            if (parcaTutari > 0)
+            {
+                var parca = new Parca("Ekran", "Ekran", parcaTutari, 1, 90);
+                parcalar.Add(KullanilanParca.Ekle(IsEmri, parca, 1, Simdi.AddDays(-2)));
+            }
+
+            var odemeler = new List<Odeme>();
+            if (odenen > 0)
+            {
+                odemeler.Add(Odeme.Olustur(IsEmri, OdemeTuru.Nihai, OdemeYontemi.Nakit, odenen, 5, Simdi.AddDays(-1), 0m));
+            }
+
+            Calistirici = new SahteCalistirici(new KilitliIsEmri(IsEmri, parcalar, [], odemeler));
+            Zaman = new SabitZaman(Simdi);
+            Kullanicilar = new SahteKullaniciDeposu(Kisi(7, "tek7", Rol.Teknisyen), Kisi(8, "tek8", Rol.Teknisyen), Kisi(9, "pasif", Rol.Teknisyen, aktif: false), Kisi(6, "resp", Rol.Resepsiyon));
+            Servis = new IsEmriIslemServisi(Calistirici, Kullanicilar, Zaman);
+        }
+
+        public IsEmri IsEmri { get; }
+        public SahteCalistirici Calistirici { get; }
+        public SabitZaman Zaman { get; }
+        public SahteKullaniciDeposu Kullanicilar { get; }
+        public IsEmriIslemServisi Servis { get; }
+
+        public void HazirYap() =>
+            IsEmri.DurumDegistir(IsEmriDurumu.Hazir, Rol.Yonetici, 1, Simdi.AddDays(-1), "test");
+    }
+
+    [Theory]
+    [InlineData(5, Rol.Resepsiyon)]
+    [InlineData(1, Rol.Yonetici)]
+    public async Task TeknisyenAta_receptionOrManager_assignsActiveTechnician(int yapanId, Rol rol)
+    {
+        var o = new Ortam();
+
+        var sonuc = await o.Servis.TeknisyenAtaAsync(100, 8, new Oturum(yapanId, "x", "X", rol));
+
+        Assert.Equal(8, sonuc.TeknisyenId);
+    }
+
+    [Fact]
+    public async Task TeknisyenAta_technicianCannotAssign()
+    {
+        var o = new Ortam();
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.TeknisyenAtaAsync(100, 8, Teknisyen7));
+
+        Assert.Contains("Resepsiyon veya Yönetici", hata.Message);
+        Assert.Equal(7, o.IsEmri.TeknisyenId);
+        Assert.Equal(0, o.Calistirici.CagriSayisi);
+    }
+
+    [Theory]
+    [InlineData(99, "bulunamadı")]
+    [InlineData(6, "Teknisyen rolünde")]
+    [InlineData(9, "Pasif kullanıcı")]
+    public async Task TeknisyenAta_unknownNonTechnicianOrInactiveUser_isRejected(int hedefId, string mesajParcasi)
+    {
+        var o = new Ortam();
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.TeknisyenAtaAsync(100, hedefId, Resepsiyon));
+
+        Assert.Contains(mesajParcasi, hata.Message);
+        Assert.Equal(7, o.IsEmri.TeknisyenId);
+    }
+
+    [Fact]
+    public async Task TeknisyenAta_deliveredOrder_isRejectedByDomain()
+    {
+        var o = new Ortam(parcaTutari: 0m);
+        o.HazirYap();
+        o.IsEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, 5, Simdi, bakiye: 0m);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() => o.Servis.TeknisyenAtaAsync(100, 8, Resepsiyon));
+    }
+
+    [Fact]
+    public async Task DurumDegistir_technicianOnOwnOrder_moves()
+    {
+        var o = new Ortam();
+
+        var sonuc = await o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Incelemede), Teknisyen7);
+
+        Assert.Equal(IsEmriDurumu.Incelemede, sonuc.Durum);
+        Assert.Equal(7, sonuc.DurumGecmisi.Last().KullaniciId);
+        Assert.Equal(Simdi, sonuc.DurumGecmisi.Last().Tarih);
+    }
+
+    [Fact]
+    public async Task DurumDegistir_technicianOnSomeoneElsesOrder_isRejected()
+    {
+        var o = new Ortam();
+        var baskasi = new Oturum(8, "tek8", "T8", Rol.Teknisyen);
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.Incelemede), baskasi));
+
+        Assert.Equal(IsEmriDurumu.Beklemede, o.IsEmri.Durum);
+    }
+
+    [Fact]
+    public async Task DurumDegistir_toDeliveredWithUnpaidBalance_receptionIsBlocked()
+    {
+        var o = new Ortam(parcaTutari: 1000m, odenen: 400m);
+        o.HazirYap();
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi), Resepsiyon));
+
+        Assert.Contains("Bakiye kapanmadan", hata.Message);
+        Assert.Equal(IsEmriDurumu.Hazir, o.IsEmri.Durum);
+    }
+
+    [Fact]
+    public async Task DurumDegistir_toDeliveredFullyPaid_succeedsWithOutcomeAndDate()
+    {
+        var o = new Ortam(parcaTutari: 1000m, odenen: 1000m);
+        o.HazirYap();
+
+        var sonuc = await o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi), Resepsiyon);
+
+        Assert.Equal(IsEmriDurumu.TeslimEdildi, sonuc.Durum);
+        Assert.Equal(IsEmriSonucu.Onarildi, sonuc.Sonuc);
+        Assert.Equal(Simdi, sonuc.TeslimTarihi);
+    }
+
+    [Fact]
+    public async Task DurumDegistir_toDeliveredOverpaid_alsoNeedsManager()
+    {
+        var o = new Ortam(parcaTutari: 500m, odenen: 700m);
+        o.HazirYap();
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi), Resepsiyon));
+    }
+
+    [Fact]
+    public async Task DurumDegistir_managerDeliversWithBalanceAndReason_marksIntervention()
+    {
+        var o = new Ortam(parcaTutari: 1000m, odenen: 400m);
+        o.HazirYap();
+
+        var sonuc = await o.Servis.DurumDegistirAsync(
+            new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi, YoneticiNedeni: "Müşteri yarın ödeyecek"), Yonetici);
+
+        var gecmis = sonuc.DurumGecmisi.Last();
+        Assert.True(gecmis.YoneticiMudahalesi);
+        Assert.Equal("Müşteri yarın ödeyecek", gecmis.Neden);
+    }
+
+    [Fact]
+    public async Task DurumDegistir_managerDeliversWithBalanceButNoReason_isRejected()
+    {
+        var o = new Ortam(parcaTutari: 1000m, odenen: 400m);
+        o.HazirYap();
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi), Yonetici));
+    }
+
+    [Fact]
+    public async Task DurumDegistir_cancelWithInspectionFeeChange_balanceUsesNewFeeAtDelivery()
+    {
+        var o = new Ortam(parcaTutari: 0m);
+        await o.Servis.DurumDegistirAsync(
+            new DurumDegistirmeIstegi(100, IsEmriDurumu.Iptal, Muayene: new MuayeneDegisikligi(150m, true)), Resepsiyon);
+
+        // Toplam = muayene ucreti 150, odeme yok: bakiye 150, resepsiyon teslim edemez.
+        await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi), Resepsiyon));
+    }
+
+    [Fact]
+    public async Task DurumDegistir_unknownOrder_throws()
+    {
+        var o = new Ortam();
+
+        var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
+            o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(404, IsEmriDurumu.Incelemede), Resepsiyon));
+
+        Assert.Contains("bulunamadı", hata.Message);
+    }
+}
