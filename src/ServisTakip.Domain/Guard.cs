@@ -22,6 +22,11 @@ internal static class Guard
             ? throw new DomainKuraliException($"{alanAdi} negatif olamaz.")
             : deger;
 
+    public static int NegatifOlmayan(int deger, string alanAdi) =>
+        deger < 0
+            ? throw new DomainKuraliException($"{alanAdi} negatif olamaz.")
+            : deger;
+
     /// <summary>Tarih-saatler UTC saklanır (Npgsql yerel saatli yazmayı reddeder).</summary>
     public static DateTime Utc(DateTime deger, string alanAdi) =>
         deger.Kind != DateTimeKind.Utc

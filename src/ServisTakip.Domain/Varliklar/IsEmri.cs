@@ -156,6 +156,10 @@ public sealed class IsEmri
     /// Durumu değiştirir ve geçmişe yazar. Geçiş kuralları <see cref="IsEmriDurum"/> sınıflarındadır.
     /// Teknisyen yalnızca kendine atanan iş emrinde geçiş yapabilir (D5). Yönetici tanımsız bir
     /// geçişi neden girerek yapabilir (D3). Hata durumunda iş emri değişmez.
+    /// <para>
+    /// <paramref name="bakiye"/> Teslim Edildi'ye geçişte zorunludur (D4): sıfırdan farklıysa yalnızca
+    /// Yönetici, neden girerek teslim edebilir. Bakiye <c>Ucretlendirme</c> ile hesaplanıp verilir.
+    /// </para>
     /// </summary>
     public void DurumDegistir(
         IsEmriDurumu hedef,
@@ -163,11 +167,13 @@ public sealed class IsEmri
         int kullaniciId,
         DateTime simdi,
         string? yoneticiNedeni = null,
-        IsEmriSonucu? sonuc = null)
+        IsEmriSonucu? sonuc = null,
+        decimal? bakiye = null)
     {
         Guard.Utc(simdi, nameof(simdi));
         var eski = Durum;
         var mudahale = GecisiDegerlendir(hedef, rol, kullaniciId, yoneticiNedeni);
+        mudahale |= TeslimBakiyeKurali(hedef, rol, yoneticiNedeni, bakiye);
 
         var yeniSonuc = Sonuc;
         var yeniTeslimTarihi = TeslimTarihi;
@@ -217,6 +223,50 @@ public sealed class IsEmri
 
             default:
                 throw new DomainKuraliException($"{Durum} durumundan {hedef} durumuna geçiş yapılamaz.");
+        }
+    }
+
+    /// <returns>Bakiyeli teslim yönetici müdahalesi sayılır; true döner.</returns>
+    private static bool TeslimBakiyeKurali(IsEmriDurumu hedef, Rol rol, string? yoneticiNedeni, decimal? bakiye)
+    {
+        if (hedef != IsEmriDurumu.TeslimEdildi)
+        {
+            return false;
+        }
+
+        if (bakiye is not { } kalan)
+        {
+            throw new DomainKuraliException("Teslim için güncel bakiye bilgisi gerekir.");
+        }
+
+        if (kalan == 0m)
+        {
+            return false;
+        }
+
+        if (rol != Rol.Yonetici)
+        {
+            throw new DomainKuraliException("Bakiye kapanmadan teslim edilemez; yalnızca yönetici neden girerek teslim edebilir.");
+        }
+
+        if (string.IsNullOrWhiteSpace(yoneticiNedeni))
+        {
+            throw new DomainKuraliException("Bakiyeli teslim için yönetici müdahalesi nedeni girilmelidir.");
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Parça/hizmet ekleme, kaldırma ve ücret düzenleme için kapanış kilidini denetler (B2):
+    /// İptal, Onarılamadı ve Teslim Edildi'de yapılamaz. Yönetici kilidi, durumu D3 ile geri
+    /// açarak aşar. Ödeme bu kilide takılmaz.
+    /// </summary>
+    public void ParcaHizmetDegisikligiKontrolu()
+    {
+        if (IsEmriDurum.Olustur(Durum).KapanisKilidiVarMi)
+        {
+            throw new DomainKuraliException($"{Durum} durumundaki iş emrinde parça ve hizmet değiştirilemez.");
         }
     }
 

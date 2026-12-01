@@ -25,6 +25,20 @@ public sealed class ServisTakipDbContext : DbContext
 
     public DbSet<IsEmriDurumGecmisi> IsEmriDurumGecmisleri => Set<IsEmriDurumGecmisi>();
 
+    public DbSet<Parca> Parcalar => Set<Parca>();
+
+    public DbSet<StokHareketi> StokHareketleri => Set<StokHareketi>();
+
+    public DbSet<HizmetKalemi> HizmetKalemleri => Set<HizmetKalemi>();
+
+    public DbSet<KullanilanParca> KullanilanParcalar => Set<KullanilanParca>();
+
+    public DbSet<IsEmriHizmeti> IsEmriHizmetleri => Set<IsEmriHizmeti>();
+
+    public DbSet<Odeme> Odemeler => Set<Odeme>();
+
+    public DbSet<KategoriParcaEslemesi> KategoriParcaEslemeleri => Set<KategoriParcaEslemesi>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<long>(IsEmriNoSirasi).StartsAt(1).IncrementsBy(1);

@@ -182,7 +182,7 @@ public class IsEmriTests
         Ilerle(isEmri, YolBaslangicaKadar(oncekiDurum));
         var teslimZamani = Simdi.AddDays(2);
 
-        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, teslimZamani);
+        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, teslimZamani, bakiye: 0m);
 
         Assert.Equal(IsEmriDurumu.TeslimEdildi, isEmri.Durum);
         Assert.Equal(beklenenSonuc, isEmri.Sonuc);
@@ -193,7 +193,7 @@ public class IsEmriTests
     public void DurumDegistir_managerLeavesTeslimEdildi_clearsResultAndDeliveryDate()
     {
         var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
-        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, Simdi);
+        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, Simdi, bakiye: 0m);
 
         isEmri.DurumDegistir(IsEmriDurumu.Hazir, Rol.Yonetici, Yonetici, Simdi, yoneticiNedeni: "Yanlış teslim kaydı");
 
@@ -208,10 +208,10 @@ public class IsEmriTests
         var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
 
         Assert.Throws<DomainKuraliException>(() =>
-            isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, yoneticiNedeni: "Müşteri aldı"));
+            isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, yoneticiNedeni: "Müşteri aldı", bakiye: 0m));
         Assert.Equal(IsEmriDurumu.Incelemede, isEmri.Durum);
 
-        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, yoneticiNedeni: "Müşteri aldı", sonuc: IsEmriSonucu.Iptal);
+        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, yoneticiNedeni: "Müşteri aldı", bakiye: 0m, sonuc: IsEmriSonucu.Iptal);
 
         Assert.Equal(IsEmriSonucu.Iptal, isEmri.Sonuc);
     }
@@ -230,7 +230,7 @@ public class IsEmriTests
     public void TeknisyenAta_whenDelivered_throwsBecauseOrderIsReadOnly()
     {
         var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
-        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, Simdi);
+        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, Simdi, bakiye: 0m);
 
         Assert.Throws<DomainKuraliException>(() => isEmri.TeknisyenAta(Teknisyen));
     }
@@ -290,6 +290,62 @@ public class IsEmriTests
         isEmri.OnayliKategoriBelirle(7);
 
         Assert.Equal(7, isEmri.OnayliKategoriId);
+    }
+
+    // D4: bakiye sifirdan farkliysa Resepsiyon teslim edemez; Yonetici neden girerek devam edebilir.
+    [Fact]
+    public void DurumDegistir_toTeslimEdildiWithoutBalanceInfo_throws()
+    {
+        var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
+
+        Assert.Throws<DomainKuraliException>(() =>
+            isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, Simdi));
+        Assert.Equal(IsEmriDurumu.Hazir, isEmri.Durum);
+    }
+
+    [Theory]
+    [InlineData(250)]
+    [InlineData(-50)]
+    public void DurumDegistir_receptionistDeliveringWithOpenBalance_throws(double bakiye)
+    {
+        var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
+
+        Assert.Throws<DomainKuraliException>(() =>
+            isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Resepsiyon, Resepsiyonist, Simdi, bakiye: (decimal)bakiye));
+        Assert.Equal(IsEmriDurumu.Hazir, isEmri.Durum);
+    }
+
+    [Fact]
+    public void DurumDegistir_managerDeliveringWithOpenBalanceNeedsReason()
+    {
+        var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
+
+        Assert.Throws<DomainKuraliException>(() =>
+            isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, bakiye: 250m));
+        Assert.Equal(IsEmriDurumu.Hazir, isEmri.Durum);
+    }
+
+    [Fact]
+    public void DurumDegistir_managerDeliveringWithOpenBalanceAndReason_isMarkedAsIntervention()
+    {
+        var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
+
+        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, yoneticiNedeni: "Kalan tutar sonra tahsil edilecek", bakiye: 250m);
+
+        Assert.Equal(IsEmriDurumu.TeslimEdildi, isEmri.Durum);
+        var son = isEmri.DurumGecmisi[^1];
+        Assert.True(son.YoneticiMudahalesi);
+        Assert.Equal("Kalan tutar sonra tahsil edilecek", son.Neden);
+    }
+
+    [Fact]
+    public void DurumDegistir_managerDeliveringWithZeroBalance_isNotAnIntervention()
+    {
+        var isEmri = Ilerle(Yeni(), YolBaslangicaKadar(IsEmriDurumu.Hazir));
+
+        isEmri.DurumDegistir(IsEmriDurumu.TeslimEdildi, Rol.Yonetici, Yonetici, Simdi, bakiye: 0m);
+
+        Assert.False(isEmri.DurumGecmisi[^1].YoneticiMudahalesi);
     }
 
     // Beklemede'den baslayip hedef duruma kadar tanimli gecisler.

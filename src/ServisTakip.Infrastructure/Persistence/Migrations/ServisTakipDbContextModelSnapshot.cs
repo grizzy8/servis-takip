@@ -105,6 +105,39 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.HizmetKalemi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("VarsayilanGarantiGun")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("VarsayilanUcret")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HizmetKalemi", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_HizmetKalemi_VarsayilanGarantiGun", "\"VarsayilanGarantiGun\" >= 0");
+
+                            t.HasCheckConstraint("CK_HizmetKalemi_VarsayilanUcret", "\"VarsayilanUcret\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ServisTakip.Domain.Varliklar.IsEmri", b =>
                 {
                     b.Property<int>("Id")
@@ -288,6 +321,68 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.IsEmriHizmeti", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("EklenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GarantiGun")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HizmetKalemiId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IsEmriId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Ucret")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HizmetKalemiId");
+
+                    b.HasIndex("IsEmriId");
+
+                    b.ToTable("IsEmriHizmeti", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_IsEmriHizmeti_GarantiGun", "\"GarantiGun\" >= 0");
+
+                            t.HasCheckConstraint("CK_IsEmriHizmeti_Ucret", "\"Ucret\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.KategoriParcaEslemesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArizaKategorisiId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ParcaTuru")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArizaKategorisiId", "ParcaTuru")
+                        .IsUnique();
+
+                    b.ToTable("KategoriParcaEslemesi", (string)null);
+                });
+
             modelBuilder.Entity("ServisTakip.Domain.Varliklar.Kullanici", b =>
                 {
                     b.Property<int>("Id")
@@ -327,6 +422,49 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                     b.ToTable("Kullanici", null, t =>
                         {
                             t.HasCheckConstraint("CK_Kullanici_Rol", "\"Rol\" IN ('Resepsiyon', 'Teknisyen', 'Yonetici')");
+                        });
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.KullanilanParca", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Adet")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("BirimFiyat")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTime>("EklenmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GarantiGun")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IsEmriId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParcaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsEmriId");
+
+                    b.HasIndex("ParcaId");
+
+                    b.ToTable("KullanilanParca", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_KullanilanParca_Adet", "\"Adet\" > 0");
+
+                            t.HasCheckConstraint("CK_KullanilanParca_BirimFiyat", "\"BirimFiyat\" >= 0");
+
+                            t.HasCheckConstraint("CK_KullanilanParca_GarantiGun", "\"GarantiGun\" >= 0");
                         });
                 });
 
@@ -376,6 +514,167 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                     b.HasIndex("TelefonNorm");
 
                     b.ToTable("Musteri", (string)null);
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.Odeme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("IsEmriId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<decimal>("Tutar")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("Yontem")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsEmriId");
+
+                    b.HasIndex("KullaniciId");
+
+                    b.HasIndex("Tarih");
+
+                    b.ToTable("Odeme", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Odeme_Tur", "\"Tur\" IN ('Kapora', 'Nihai', 'Iade')");
+
+                            t.HasCheckConstraint("CK_Odeme_Tutar", "\"Tutar\" > 0");
+
+                            t.HasCheckConstraint("CK_Odeme_Yontem", "\"Yontem\" IN ('Nakit', 'Kart', 'Havale')");
+                        });
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.Parca", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("BirimFiyat")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("KritikStokEsigi")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ParcaTuru")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("StokMiktari")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("UyumluModelNotu")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("VarsayilanGarantiGun")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Parca", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Parca_BirimFiyat", "\"BirimFiyat\" >= 0");
+
+                            t.HasCheckConstraint("CK_Parca_KritikStokEsigi", "\"KritikStokEsigi\" >= 0");
+
+                            t.HasCheckConstraint("CK_Parca_StokMiktari", "\"StokMiktari\" >= 0");
+
+                            t.HasCheckConstraint("CK_Parca_VarsayilanGarantiGun", "\"VarsayilanGarantiGun\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.StokHareketi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("IsEmriId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Miktar")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("ParcaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsEmriId");
+
+                    b.HasIndex("KullaniciId");
+
+                    b.HasIndex("ParcaId", "Tarih");
+
+                    b.ToTable("StokHareketi", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StokHareketi_IsEmriTutarliligi", "(\"Tur\" IN ('IsEmriKullanim', 'IsEmriGeriAlma')) = (\"IsEmriId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_StokHareketi_MiktarIsareti", "(\"Tur\" = 'Giris' AND \"Miktar\" > 0) OR (\"Tur\" = 'IsEmriKullanim' AND \"Miktar\" < 0) OR (\"Tur\" = 'IsEmriGeriAlma' AND \"Miktar\" > 0) OR (\"Tur\" = 'Duzeltme' AND \"Miktar\" <> 0)");
+
+                            t.HasCheckConstraint("CK_StokHareketi_Tur", "\"Tur\" IN ('Giris', 'IsEmriKullanim', 'IsEmriGeriAlma', 'Duzeltme')");
+                        });
                 });
 
             modelBuilder.Entity("ServisTakip.Domain.Varliklar.Bilgisayar", b =>
@@ -478,6 +777,80 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                     b.HasOne("ServisTakip.Domain.Varliklar.Kullanici", null)
                         .WithMany()
                         .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.IsEmriHizmeti", b =>
+                {
+                    b.HasOne("ServisTakip.Domain.Varliklar.HizmetKalemi", null)
+                        .WithMany()
+                        .HasForeignKey("HizmetKalemiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ServisTakip.Domain.Varliklar.IsEmri", null)
+                        .WithMany()
+                        .HasForeignKey("IsEmriId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.KategoriParcaEslemesi", b =>
+                {
+                    b.HasOne("ServisTakip.Domain.Varliklar.ArizaKategorisi", null)
+                        .WithMany()
+                        .HasForeignKey("ArizaKategorisiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.KullanilanParca", b =>
+                {
+                    b.HasOne("ServisTakip.Domain.Varliklar.IsEmri", null)
+                        .WithMany()
+                        .HasForeignKey("IsEmriId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ServisTakip.Domain.Varliklar.Parca", null)
+                        .WithMany()
+                        .HasForeignKey("ParcaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.Odeme", b =>
+                {
+                    b.HasOne("ServisTakip.Domain.Varliklar.IsEmri", null)
+                        .WithMany()
+                        .HasForeignKey("IsEmriId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ServisTakip.Domain.Varliklar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.StokHareketi", b =>
+                {
+                    b.HasOne("ServisTakip.Domain.Varliklar.IsEmri", null)
+                        .WithMany()
+                        .HasForeignKey("IsEmriId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ServisTakip.Domain.Varliklar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ServisTakip.Domain.Varliklar.Parca", null)
+                        .WithMany()
+                        .HasForeignKey("ParcaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
