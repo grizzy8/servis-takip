@@ -84,6 +84,8 @@ internal static class Program
         builder.Services.AddSingleton<ParcaKullanimServisi>();
         builder.Services.AddSingleton<HizmetKullanimServisi>();
         builder.Services.AddSingleton<OdemeServisi>();
+        builder.Services.AddSingleton<IIsEmriSorguDeposu, EfIsEmriSorguDeposu>();
+        builder.Services.AddSingleton<IsEmriSorguServisi>();
         builder.Services.AddSingleton<VeriTohumlayici>();
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],

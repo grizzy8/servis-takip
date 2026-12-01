@@ -16,6 +16,10 @@ public static class TurkiyeZamani
 
     public static int Yil(DateTime utc) => Yerel(utc).Year;
 
+    /// <summary>Türkiye yerel gününün başlangıcı (00:00) UTC olarak; tarih aralığı filtrelerinde kullanılır.</summary>
+    public static DateTime GunBaslangiciUtc(DateOnly gun) =>
+        TimeZoneInfo.ConvertTimeToUtc(gun.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), Dilim.Value);
+
     private static TimeZoneInfo DilimiBul()
     {
         // Windows "Turkey Standard Time", Linux/macOS "Europe/Istanbul" adını kullanır.

@@ -22,3 +22,18 @@ public class TurkiyeZamaniTests
         Assert.Throws<DomainKuraliException>(() => TurkiyeZamani.Yil(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local)));
     }
 }
+
+public class TurkiyeZamaniGunTests
+{
+    [Theory]
+    [InlineData(2026, 6, 15, "2026-06-14T21:00:00Z")]
+    [InlineData(2026, 12, 31, "2026-12-30T21:00:00Z")]
+    [InlineData(2027, 1, 1, "2026-12-31T21:00:00Z")]
+    public void GunBaslangiciUtc_isLocalMidnightConvertedToUtc(int yil, int ay, int gun, string beklenen)
+    {
+        var sonuc = TurkiyeZamani.GunBaslangiciUtc(new DateOnly(yil, ay, gun));
+
+        Assert.Equal(DateTimeKind.Utc, sonuc.Kind);
+        Assert.Equal(DateTime.Parse(beklenen, null, System.Globalization.DateTimeStyles.AdjustToUniversal), sonuc);
+    }
+}

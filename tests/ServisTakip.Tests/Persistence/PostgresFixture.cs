@@ -34,7 +34,7 @@ public sealed class PostgresFixture : IAsyncLifetime
             await komut.ExecuteNonQueryAsync();
         }
 
-        var baglanti = new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = ad }.ConnectionString;
+        var baglanti = new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = ad, MaxPoolSize = 8 }.ConnectionString;
         await using var baglam = new ServisTakipDbContext(
             new DbContextOptionsBuilder<ServisTakipDbContext>().UseNpgsql(baglanti).Options);
         await baglam.Database.MigrateAsync();
