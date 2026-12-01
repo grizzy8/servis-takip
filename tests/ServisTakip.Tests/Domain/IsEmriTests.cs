@@ -32,6 +32,11 @@ public class IsEmriTests
     {
         foreach (var hedef in yol)
         {
+            if (hedef == IsEmriDurumu.OnayBekliyor && isEmri.ArizaTespiti is null)
+            {
+                isEmri.ArizaTespitiGir("Test tespiti", 100m);
+            }
+
             isEmri.DurumDegistir(hedef, Rol.Yonetici, Yonetici, Simdi);
         }
         return isEmri;
@@ -238,7 +243,7 @@ public class IsEmriTests
     [Fact]
     public void ArizaTespitiGir_savesFindingAndEstimate()
     {
-        var isEmri = Yeni();
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
 
         isEmri.ArizaTespitiGir("Batarya şişmiş", 850m);
 
@@ -249,10 +254,97 @@ public class IsEmriTests
     [Fact]
     public void ArizaTespitiGir_blankFindingOrNegativeEstimate_throws()
     {
-        var isEmri = Yeni();
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
 
         Assert.Throws<DomainKuraliException>(() => isEmri.ArizaTespitiGir(" ", 100m));
         Assert.Throws<DomainKuraliException>(() => isEmri.ArizaTespitiGir("Batarya", -5m));
+    }
+
+    // --- D14: tespit zamanı ve Onay Bekliyor şartı ---
+
+    [Fact]
+    public void ArizaTespitiGir_whilePending_isRejectedAndNothingChanges()
+    {
+        var isEmri = Yeni();
+
+        var hata = Assert.Throws<DomainKuraliException>(() => isEmri.ArizaTespitiGir("Batarya şişmiş", 850m));
+
+        Assert.Contains("incelemeye alındıktan sonra", hata.Message);
+        Assert.Null(isEmri.ArizaTespiti);
+        Assert.Null(isEmri.TahminiUcret);
+    }
+
+    [Theory]
+    [InlineData(IsEmriDurumu.Incelemede)]
+    [InlineData(IsEmriDurumu.OnayBekliyor)]
+    [InlineData(IsEmriDurumu.Onarimda)]
+    [InlineData(IsEmriDurumu.Hazir)]
+    public void ArizaTespitiGir_afterInspectionStarted_isAllowed(IsEmriDurumu durum)
+    {
+        var yol = YolBaslangicaKadar(IsEmriDurumu.Hazir);
+        var isEmri = Ilerle(Yeni(), yol.Take(Array.IndexOf(yol, durum) + 1).ToArray());
+
+        isEmri.ArizaTespitiGir("Güncel tespit", 200m);
+
+        Assert.Equal(("Güncel tespit", 200m), (isEmri.ArizaTespiti, isEmri.TahminiUcret));
+    }
+
+    [Fact]
+    public void OnayBekliyorGecisi_withoutFinding_isRejected()
+    {
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
+        isEmri.TeknisyenAta(Teknisyen);
+
+        var hata = Assert.Throws<DomainKuraliException>(() =>
+            isEmri.DurumDegistir(IsEmriDurumu.OnayBekliyor, Rol.Teknisyen, Teknisyen, Simdi));
+
+        Assert.Contains("arıza tespiti ve tahmini ücret", hata.Message);
+        Assert.Equal(IsEmriDurumu.Incelemede, isEmri.Durum);
+        Assert.Single(isEmri.DurumGecmisi, g => g.YeniDurum == IsEmriDurumu.Incelemede);
+        Assert.DoesNotContain(isEmri.DurumGecmisi, g => g.YeniDurum == IsEmriDurumu.OnayBekliyor);
+    }
+
+    [Fact]
+    public void OnayBekliyorGecisi_withFindingButNoEstimate_isRejected()
+    {
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
+        isEmri.TeknisyenAta(Teknisyen);
+        isEmri.ArizaTespitiGir("Batarya şişmiş", null);
+
+        Assert.Throws<DomainKuraliException>(() =>
+            isEmri.DurumDegistir(IsEmriDurumu.OnayBekliyor, Rol.Teknisyen, Teknisyen, Simdi));
+    }
+
+    [Fact]
+    public void OnayBekliyorGecisi_withFindingAndZeroEstimate_isAllowed()
+    {
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
+        isEmri.TeknisyenAta(Teknisyen);
+        isEmri.ArizaTespitiGir("Garanti kapsamında", 0m);
+
+        isEmri.DurumDegistir(IsEmriDurumu.OnayBekliyor, Rol.Teknisyen, Teknisyen, Simdi);
+
+        Assert.Equal(IsEmriDurumu.OnayBekliyor, isEmri.Durum);
+    }
+
+    [Fact]
+    public void OnayBekliyorGecisi_managerOverrideWithReason_skipsTheRequirementAndIsMarkedAsIntervention()
+    {
+        var isEmri = Yeni();
+
+        isEmri.DurumDegistir(IsEmriDurumu.OnayBekliyor, Rol.Yonetici, Yonetici, Simdi, "Tespit sonra girilecek");
+
+        Assert.Equal(IsEmriDurumu.OnayBekliyor, isEmri.Durum);
+        Assert.True(isEmri.DurumGecmisi[^1].YoneticiMudahalesi);
+    }
+
+    [Fact]
+    public void OnayBekliyorGecisi_definedTransitionByManager_stillRequiresFinding()
+    {
+        var isEmri = Ilerle(Yeni(), IsEmriDurumu.Incelemede);
+
+        Assert.Throws<DomainKuraliException>(() =>
+            isEmri.DurumDegistir(IsEmriDurumu.OnayBekliyor, Rol.Yonetici, Yonetici, Simdi));
     }
 
     [Fact]

@@ -22,6 +22,11 @@ public class KapanisKilidiTests
         };
         foreach (var adim in yol)
         {
+            if (adim == IsEmriDurumu.OnayBekliyor)
+            {
+                isEmri.ArizaTespitiGir("Test tespiti", 100m);
+            }
+
             isEmri.DurumDegistir(adim, Rol.Yonetici, YoneticiId, Simdi);
         }
         if (hedef == IsEmriDurumu.TeslimEdildi)
@@ -156,10 +161,10 @@ public class KapanisKilidiTests
     public void ArizaTespitiGir_closedOrderWithoutOverride_throws(IsEmriDurumu durum)
     {
         var isEmri = Kapali(durum);
+        var (oncekiTespit, oncekiUcret) = (isEmri.ArizaTespiti, isEmri.TahminiUcret);
 
         Assert.Throws<DomainKuraliException>(() => isEmri.ArizaTespitiGir("Batarya", 500m));
-        Assert.Null(isEmri.ArizaTespiti);
-        Assert.Null(isEmri.TahminiUcret);
+        Assert.Equal((oncekiTespit, oncekiUcret), (isEmri.ArizaTespiti, isEmri.TahminiUcret));
     }
 
     [Theory]
@@ -179,6 +184,7 @@ public class KapanisKilidiTests
     public void ArizaTespitiGir_openOrder_stillWorksWithoutActor()
     {
         var isEmri = Acik();
+        isEmri.DurumDegistir(IsEmriDurumu.Incelemede, Rol.Yonetici, YoneticiId, Simdi);
 
         isEmri.ArizaTespitiGir("Batarya", 500m);
 

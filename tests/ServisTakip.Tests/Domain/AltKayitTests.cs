@@ -22,6 +22,11 @@ public class AltKayitTests
             _ => [IsEmriDurumu.Incelemede, IsEmriDurumu.OnayBekliyor, IsEmriDurumu.Onarimda, IsEmriDurumu.Hazir],
         })
         {
+            if (adim == IsEmriDurumu.OnayBekliyor)
+            {
+                isEmri.ArizaTespitiGir("Test tespiti", 100m);
+            }
+
             isEmri.DurumDegistir(adim, Rol.Yonetici, 99, Simdi);
         }
         if (hedef == IsEmriDurumu.TeslimEdildi)

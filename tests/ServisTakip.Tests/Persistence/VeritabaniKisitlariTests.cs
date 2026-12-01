@@ -91,7 +91,9 @@ public class VeritabaniKisitlariTests(PostgresFixture db)
     public async Task IsEmri_concurrentUpdate_isRejectedByRowVersion()
     {
         var t = await db.TohumOlusturAsync();
-        var id = await IsEmriKaydetAsync(YeniIsEmri(t, t.TelefonId));
+        var yeni = YeniIsEmri(t, t.TelefonId);
+        yeni.DurumDegistir(IsEmriDurumu.Incelemede, Rol.Yonetici, t.KullaniciId, Simdi.AddHours(1));
+        var id = await IsEmriKaydetAsync(yeni);
 
         await using var a = db.YeniBaglam();
         await using var b = db.YeniBaglam();

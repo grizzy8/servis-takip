@@ -75,7 +75,13 @@ public class ParaTests
             IsEmriDurumu.Iptal, Rol.Yonetici, 1, Simdi, "test", null, null, new MuayeneDegisikligi(m, true)));
 
     [Fact]
-    public void TahminiUcret() => Kontrol(t => YeniIsEmri().ArizaTespitiGir("Ekran kırık", t));
+    public void TahminiUcret()
+    {
+        var isEmri = YeniIsEmri();
+        isEmri.DurumDegistir(IsEmriDurumu.Incelemede, Rol.Yonetici, 1, Simdi);
+
+        Kontrol(t => isEmri.ArizaTespitiGir("Ekran kırık", t));
+    }
 
     [Fact]
     public void OdemeTutari()

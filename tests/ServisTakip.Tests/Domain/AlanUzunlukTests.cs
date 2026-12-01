@@ -27,6 +27,13 @@ public class AlanUzunlukTests
     private static IsEmri YeniIsEmri(string no = "2026-000001", string ariza = "Ekran", string? aksesuar = null, string? onDurum = null) =>
         IsEmri.Ac(no, 10, 5, ariza, true, true, 0m, false, Simdi, aksesuar, onDurum);
 
+    private static IsEmri IncelemedeIsEmri()
+    {
+        var isEmri = YeniIsEmri();
+        isEmri.DurumDegistir(IsEmriDurumu.Incelemede, Rol.Yonetici, 1, Simdi);
+        return isEmri;
+    }
+
     [Fact] public void KategoriAdi() => SinirKontrol(AlanSinirlari.KategoriAdi, s => _ = new ArizaKategorisi(s, 2));
     [Fact] public void Marka() => SinirKontrol(AlanSinirlari.Marka, s => _ = new Bilgisayar(1, s, "T14"));
     [Fact] public void Model() => SinirKontrol(AlanSinirlari.Model, s => _ = new Bilgisayar(1, "Lenovo", s));
@@ -39,7 +46,7 @@ public class AlanUzunlukTests
     [Fact] public void ArizaSikayeti() => SinirKontrol(AlanSinirlari.ArizaSikayeti, s => _ = YeniIsEmri(ariza: s));
     [Fact] public void Aksesuarlar() => SinirKontrol(AlanSinirlari.Aksesuarlar, s => _ = YeniIsEmri(aksesuar: s));
     [Fact] public void OnDurum() => SinirKontrol(AlanSinirlari.OnDurum, s => _ = YeniIsEmri(onDurum: s));
-    [Fact] public void ArizaTespiti() => SinirKontrol(AlanSinirlari.ArizaTespiti, s => YeniIsEmri().ArizaTespitiGir(s, null));
+    [Fact] public void ArizaTespiti() => SinirKontrol(AlanSinirlari.ArizaTespiti, s => IncelemedeIsEmri().ArizaTespitiGir(s, null));
     [Fact] public void ParcaTuruEsleme() => SinirKontrol(AlanSinirlari.ParcaTuru, s => _ = new KategoriParcaEslemesi(1, s));
     [Fact] public void KullaniciAdi() => SinirKontrol(AlanSinirlari.KullaniciAdi, s => _ = new Kullanici(s, "h", "Ad", Rol.Resepsiyon));
     [Fact] public void ParolaOzeti() => SinirKontrol(AlanSinirlari.ParolaOzeti, s => _ = new Kullanici("ali", s, "Ad", Rol.Resepsiyon));

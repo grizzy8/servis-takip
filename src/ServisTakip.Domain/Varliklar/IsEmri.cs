@@ -122,7 +122,8 @@ public sealed class IsEmri
     }
 
     /// <summary>
-    /// Tespit ve tahmini ücreti girer. İptal, Onarılamadı ve Teslim Edildi'de ücret düzenlenemez (B2);
+    /// Tespit ve tahmini ücreti girer. Tespit, iş emri incelemeye alındıktan (İncelemede ve sonrası) girilebilir;
+    /// Beklemede'de girilemez. İptal, Onarılamadı ve Teslim Edildi'de ücret düzenlenemez (B2);
     /// yalnızca Yönetici <paramref name="yapan"/> ile, neden girerek değiştirebilir.
     /// </summary>
     public void ArizaTespitiGir(string arizaTespiti, decimal? tahminiUcret, IslemYapan? yapan = null)
@@ -131,6 +132,11 @@ public sealed class IsEmri
         if (tahminiUcret is { } ucret)
         {
             Guard.Para(ucret, "Tahmini ücret");
+        }
+
+        if (Durum == IsEmriDurumu.Beklemede)
+        {
+            throw new DomainKuraliException("Arıza tespiti, iş emri incelemeye alındıktan sonra girilebilir.");
         }
 
         KapanisKilidiKontrolu("Tahmini ücret ve tespit değiştirildi", yapan);
@@ -188,6 +194,7 @@ public sealed class IsEmri
         var eski = Durum;
         var mudahale = GecisiDegerlendir(hedef, rol, kullaniciId, yoneticiNedeni);
         mudahale |= TeslimBakiyeKurali(hedef, rol, yoneticiNedeni, bakiye);
+        OnayBekliyorTespitKurali(hedef, mudahale);
         MuayeneDegisikligiKontrolu(hedef, muayene);
 
         var yeniSonuc = Sonuc;
@@ -214,6 +221,23 @@ public sealed class IsEmri
         {
             MuayeneUcreti = muayene.Ucret;
             MuayeneUcretiAlinir = muayene.Alinir;
+        }
+    }
+
+    /// <summary>
+    /// Teklif (Onay Bekliyor), arıza tespiti ve tahmini ücret olmadan verilemez (I3). Tanımsız geçişi neden girerek
+    /// yapan Yönetici (müdahale) bu şarttan muaftır; tanımlı geçişi yapan Yönetici muaf değildir.
+    /// </summary>
+    private void OnayBekliyorTespitKurali(IsEmriDurumu hedef, bool mudahale)
+    {
+        if (hedef != IsEmriDurumu.OnayBekliyor || mudahale)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ArizaTespiti) || TahminiUcret is null)
+        {
+            throw new DomainKuraliException("Onay Bekliyor'a geçmeden önce arıza tespiti ve tahmini ücret girilmelidir.");
         }
     }
 
