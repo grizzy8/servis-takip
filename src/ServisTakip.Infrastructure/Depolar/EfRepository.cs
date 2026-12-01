@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ServisTakip.Application.Depolar;
+using ServisTakip.Application.Hatalar;
 using ServisTakip.Infrastructure.Persistence;
 
 namespace ServisTakip.Infrastructure.Depolar;
@@ -37,6 +38,14 @@ public class EfRepository<T>(IDbContextFactory<ServisTakipDbContext> fabrika) : 
     {
         await using var baglam = await Fabrika.CreateDbContextAsync(ct);
         baglam.Set<T>().Update(varlik);
-        await baglam.SaveChangesAsync(ct);
+        try
+        {
+            await baglam.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException hata)
+        {
+            // Eşzamanlılık belirteci olan varlıkta (örn. xmin) kayıt, okunduktan sonra başkası tarafından değiştirilmiştir.
+            throw new EszamanliCakismaException(hata);
+        }
     }
 }
