@@ -4,7 +4,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using WinForms = System.Windows.Forms.Application;
+using ServisTakip.Application.Kimlik;
 using ServisTakip.Infrastructure;
+using ServisTakip.Infrastructure.Kimlik;
+using ServisTakip.Infrastructure.Tohum;
 
 namespace ServisTakip.UI;
 
@@ -36,6 +39,8 @@ internal static class Program
 
             using (host)
             {
+                host.Services.GetRequiredService<VeriTohumlayici>()
+                    .TohumlaAsync(host.Services.GetRequiredService<TohumSecenekleri>()).GetAwaiter().GetResult();
                 Log.Information("Uygulama başlatıldı");
                 WinForms.Run(host.Services.GetRequiredService<Form1>());
             }
@@ -58,6 +63,13 @@ internal static class Program
         builder.Logging.AddSerilog(Log.Logger);
 
         builder.Services.AddServisTakipVeriErisimi(builder.Configuration[ServiceCollectionExtensions.BaglantiAnahtari]);
+        builder.Services.AddSingleton<IParolaOzetleyici, BCryptParolaOzetleyici>();
+        builder.Services.AddSingleton<IKullaniciDeposu, EfKullaniciDeposu>();
+        builder.Services.AddSingleton<GirisServisi>();
+        builder.Services.AddSingleton<VeriTohumlayici>();
+        builder.Services.AddSingleton(new TohumSecenekleri(
+            builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
+            builder.Configuration[TohumSecenekleri.ParolaAnahtari]));
         builder.Services.AddTransient<Form1>();
 
         return builder.Build();

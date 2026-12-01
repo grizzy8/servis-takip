@@ -22,6 +22,25 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public string BaglantiDizesi => _container.GetConnectionString();
 
+    /// <summary>Ayni container'da bos, migrate edilmis ayri bir veritabani acar (global kurallari izole sinamak icin).</summary>
+    public async Task<string> YeniVeritabaniOlusturAsync()
+    {
+        var ad = $"test_{Guid.NewGuid():N}";
+        await using (var yonetim = new Npgsql.NpgsqlConnection(_container.GetConnectionString()))
+        {
+            await yonetim.OpenAsync();
+            await using var komut = yonetim.CreateCommand();
+            komut.CommandText = $"CREATE DATABASE \"{ad}\"";
+            await komut.ExecuteNonQueryAsync();
+        }
+
+        var baglanti = new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = ad }.ConnectionString;
+        await using var baglam = new ServisTakipDbContext(
+            new DbContextOptionsBuilder<ServisTakipDbContext>().UseNpgsql(baglanti).Options);
+        await baglam.Database.MigrateAsync();
+        return baglanti;
+    }
+
     public ServisTakipDbContext YeniBaglam() =>
         new(new DbContextOptionsBuilder<ServisTakipDbContext>()
             .UseNpgsql(_container.GetConnectionString())
