@@ -20,6 +20,8 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
+    public string BaglantiDizesi => _container.GetConnectionString();
+
     public ServisTakipDbContext YeniBaglam() =>
         new(new DbContextOptionsBuilder<ServisTakipDbContext>()
             .UseNpgsql(_container.GetConnectionString())
