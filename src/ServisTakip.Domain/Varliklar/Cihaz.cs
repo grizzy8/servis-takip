@@ -37,6 +37,9 @@ public abstract class Cihaz
 
     public string? SeriNo { get; private set; }
 
+    /// <summary>PostgreSQL <c>xmin</c>: kayıt okunduktan sonra başkası değiştirdiyse güncelleme reddedilir (kayıp güncelleme olmaz).</summary>
+    public uint Surum { get; private set; }
+
     public bool Aktif { get; private set; }
 
     public void BilgiGuncelle(string marka, string model, string? seriNo)

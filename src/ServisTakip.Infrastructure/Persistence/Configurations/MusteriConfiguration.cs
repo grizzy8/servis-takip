@@ -19,6 +19,7 @@ internal sealed class MusteriConfiguration : IEntityTypeConfiguration<Musteri>
         builder.Property(m => m.Eposta).HasMaxLength(AlanSinirlari.Eposta);
         builder.Property(m => m.Not).HasMaxLength(AlanSinirlari.MusteriNotu);
         builder.Property(m => m.Aktif).IsRequired();
+        builder.Property(m => m.Surum).IsRowVersion();
 
         // Benzersiz değil: tekrarda uyarı verilir (M3).
         builder.HasIndex(m => m.TelefonNorm);

@@ -19,6 +19,7 @@ internal sealed class KullaniciConfiguration : IEntityTypeConfiguration<Kullanic
         builder.Property(k => k.AdSoyad).HasMaxLength(AlanSinirlari.AdSoyad).IsRequired();
         builder.Property(k => k.Rol).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(k => k.Aktif).IsRequired();
+        builder.Property(k => k.Surum).IsRowVersion();
 
         builder.HasIndex(k => k.KullaniciAdi).IsUnique();
     }

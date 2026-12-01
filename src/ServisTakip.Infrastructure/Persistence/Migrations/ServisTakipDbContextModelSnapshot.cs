@@ -82,6 +82,12 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("Tur")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -120,6 +126,12 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("Aktif")
                         .HasColumnType("boolean");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<int>("VarsayilanGarantiGun")
                         .HasColumnType("integer");
@@ -450,6 +462,12 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("KullaniciAdi")
@@ -532,6 +550,12 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                     b.Property<string>("Not")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("Telefon")
                         .IsRequired()

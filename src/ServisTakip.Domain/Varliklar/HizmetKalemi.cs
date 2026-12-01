@@ -22,6 +22,9 @@ public sealed class HizmetKalemi
     /// <summary>0 = garanti dışı (örn. yazılım işlemi).</summary>
     public int VarsayilanGarantiGun { get; private set; }
 
+    /// <summary>PostgreSQL <c>xmin</c>: kayıt okunduktan sonra başkası değiştirdiyse güncelleme reddedilir (kayıp güncelleme olmaz).</summary>
+    public uint Surum { get; private set; }
+
     public bool Aktif { get; private set; }
 
     public void Guncelle(string ad, decimal varsayilanUcret, int varsayilanGarantiGun) =>

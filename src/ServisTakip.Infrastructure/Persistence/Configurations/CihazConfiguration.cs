@@ -26,6 +26,7 @@ internal sealed class CihazConfiguration : IEntityTypeConfiguration<Cihaz>
         builder.Property(c => c.Model).HasMaxLength(AlanSinirlari.Model).IsRequired();
         builder.Property(c => c.SeriNo).HasMaxLength(AlanSinirlari.SeriNo);
         builder.Property(c => c.Aktif).IsRequired();
+        builder.Property(c => c.Surum).IsRowVersion();
 
         builder.HasDiscriminator(c => c.Tur)
             .HasValue<Telefon>(CihazTuru.Telefon)
