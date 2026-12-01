@@ -47,9 +47,9 @@ public sealed class Musteri
     {
         var temiz = Guard.DoluMetin(telefon, "Telefon", AlanSinirlari.Telefon);
         var norm = Normalizer.Telefon(temiz);
-        if (norm.Length == 0)
+        if (norm.Length < AlanSinirlari.TelefonEnAzRakam)
         {
-            throw new DomainKuraliException("Telefon en az bir rakam içermelidir.");
+            throw new DomainKuraliException($"Telefon en az {AlanSinirlari.TelefonEnAzRakam} rakam içermelidir.");
         }
 
         Telefon = temiz;

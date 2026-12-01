@@ -29,10 +29,20 @@ public sealed class Telefon : Cihaz
 
     public void ImeiGuncelle(string? imei1, string? imei2)
     {
-        var yeniImei1 = Guard.EnCok(Normalizer.Imei(imei1), "IMEI 1", AlanSinirlari.Imei);
-        var yeniImei2 = Guard.EnCok(Normalizer.Imei(imei2), "IMEI 2", AlanSinirlari.Imei);
+        var yeniImei1 = ImeiKontrolu(Normalizer.Imei(imei1), "IMEI 1");
+        var yeniImei2 = ImeiKontrolu(Normalizer.Imei(imei2), "IMEI 2");
+        if (yeniImei1 is not null && yeniImei1 == yeniImei2)
+        {
+            throw new DomainKuraliException("IMEI 1 ve IMEI 2 aynı olamaz.");
+        }
 
         Imei1 = yeniImei1;
         Imei2 = yeniImei2;
     }
+
+    private static string? ImeiKontrolu(string? imei, string alanAdi) =>
+        imei is not null && imei.Length is < AlanSinirlari.ImeiEnAz or > AlanSinirlari.ImeiEnCok
+            ? throw new DomainKuraliException(
+                $"{alanAdi} {AlanSinirlari.ImeiEnAz} ile {AlanSinirlari.ImeiEnCok} rakam arasında olmalıdır.")
+            : imei;
 }

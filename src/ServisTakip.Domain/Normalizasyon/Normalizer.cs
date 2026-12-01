@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace ServisTakip.Domain.Normalizasyon;
@@ -29,6 +30,13 @@ public static class Normalizer
             return rakamlar[UlkeKodu.Length..];
         }
 
+        // "+90 0532 ..." gibi ülke kodundan sonra ulusal "0" önekinin de yazıldığı biçim.
+        if (rakamlar.Length == UlkeKodluUzunluk + UlusalOnek.Length
+            && rakamlar.StartsWith(UlkeKodu + UlusalOnek, StringComparison.Ordinal))
+        {
+            return rakamlar[(UlkeKodu.Length + UlusalOnek.Length)..];
+        }
+
         if (rakamlar.Length == UlusalUzunluk && rakamlar.StartsWith(UlusalOnek, StringComparison.Ordinal))
         {
             return rakamlar[UlusalOnek.Length..];
@@ -52,8 +60,9 @@ public static class Normalizer
     }
 
     /// <summary>
-    /// Türkçe-duyarsız arama biçimi: küçük harf, İ/I/ı → i, ş→s, ğ→g, ü→u, ö→o, ç→c.
-    /// Kültür ayarına bağlı olmaması için harfler elle eşlenir.
+    /// Türkçe-duyarsız arama biçimi: küçük harf, İ/I/ı → i, ş→s, ğ→g, ü→u, ö→o, ç→c; â, î, û gibi şapkalı harfler
+    /// de sade harfe iner. Metin önce ayrıştırılır (FormD) ve birleşik işaretler atılır; böylece "Hâlil" ile "Halil",
+    /// ayrıştırılmış "İ" (I + nokta) ile "İ" aynı sonucu verir. Kültür ayarına bağlı değildir.
     /// </summary>
     public static string AramaAdi(string? girdi)
     {
@@ -63,19 +72,25 @@ public static class Normalizer
             return string.Empty;
         }
 
-        var sonuc = new StringBuilder(temiz.Length);
-        foreach (var harf in temiz)
+        string ayrik;
+        try
         {
-            sonuc.Append(harf switch
+            ayrik = temiz.Normalize(NormalizationForm.FormD);
+        }
+        catch (ArgumentException)
+        {
+            throw new DomainKuraliException("Metin geçersiz karakter içeriyor.");
+        }
+
+        var sonuc = new StringBuilder(ayrik.Length);
+        foreach (var harf in ayrik)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(harf) == UnicodeCategory.NonSpacingMark)
             {
-                'İ' or 'I' or 'ı' => 'i',
-                'Ş' or 'ş' => 's',
-                'Ğ' or 'ğ' => 'g',
-                'Ü' or 'ü' => 'u',
-                'Ö' or 'ö' => 'o',
-                'Ç' or 'ç' => 'c',
-                _ => char.ToLowerInvariant(harf),
-            });
+                continue;
+            }
+
+            sonuc.Append(harf == 'ı' ? 'i' : char.ToLowerInvariant(harf));
         }
 
         return sonuc.ToString();

@@ -12,6 +12,16 @@ public static class AlanSinirlari
     public const int Model = 100;
     public const int SeriNo = 64;
     public const int Imei = 20;
+
+    /// <summary>IMEI domain kuralı: 14 (IMEI gövdesi) ile 16 (IMEISV) hane; 15 standarttır. Sütun (<see cref="Imei"/>) daha geniştir.</summary>
+    public const int ImeiEnAz = 14;
+
+    public const int ImeiEnCok = 16;
+
+    /// <summary>Normalleştirilmiş telefonun en az rakam sayısı (yurt dışı ve sabit hat dahil kısa numaralar kabul).</summary>
+    public const int TelefonEnAzRakam = 7;
+
+    public const int KullaniciAdiEnAz = 3;
     public const int DonanimNotu = 1000;
     public const int HizmetAdi = 200;
     public const int IsEmriNo = 32;

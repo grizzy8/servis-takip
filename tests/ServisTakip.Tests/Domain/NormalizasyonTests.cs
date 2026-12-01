@@ -12,6 +12,10 @@ public class NormalizasyonTests
     [InlineData("5321234567", "5321234567")]
     [InlineData("(0532) 123-45-67", "5321234567")]
     [InlineData("0212 555 00 11", "2125550011")]
+    [InlineData("+90 0532 123 45 67", "5321234567")]
+    [InlineData("0090 0532 123 45 67", "5321234567")]
+    [InlineData("90 0532 123 45 67", "5321234567")]
+    [InlineData("+90 (0532) 123-45-67", "5321234567")]
     public void Telefon_turkishFormats_normalizeToTenDigits(string girdi, string beklenen)
     {
         Assert.Equal(beklenen, Normalizer.Telefon(girdi));
@@ -91,9 +95,22 @@ public class NormalizasyonTests
     [InlineData("ÇĞİÖŞÜ", "cgiosu")]
     [InlineData("çğıöşü", "cgiosu")]
     [InlineData("  Ali Veli  ", "ali veli")]
+    [InlineData("Hâlil", "halil")]
+    [InlineData("Dûriye Mîna Kâzım", "duriye mina kazim")]
+    [InlineData("İSMAIL", "ismail")]
+    [InlineData("i̇smail", "ismail")]
+    [InlineData("Şükrü Özturk", "sukru ozturk")]
+    [InlineData("Çağlar", "caglar")]
     public void AramaAdi_foldsTurkishLetters(string girdi, string beklenen)
     {
         Assert.Equal(beklenen, Normalizer.AramaAdi(girdi));
+    }
+
+    [Fact]
+    public void AramaAdi_precomposedAndDecomposedForms_areEqual()
+    {
+        Assert.Equal(Normalizer.AramaAdi("İsmail Şükrü"), Normalizer.AramaAdi("İsmail Şükrü"));
+        Assert.Equal(Normalizer.AramaAdi("Hâlil"), Normalizer.AramaAdi("Halil"));
     }
 
     [Fact]

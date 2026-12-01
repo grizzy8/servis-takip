@@ -39,7 +39,6 @@ public class AlanUzunlukTests
     [Fact] public void Model() => SinirKontrol(AlanSinirlari.Model, s => _ = new Bilgisayar(1, "Lenovo", s));
     [Fact] public void CihazGuncelleMarka() => SinirKontrol(AlanSinirlari.Marka, s => new Bilgisayar(1, "L", "M").BilgiGuncelle(s, "M", null));
     [Fact] public void SeriNo() => SinirKontrol(AlanSinirlari.SeriNo, s => _ = new Bilgisayar(1, "L", "M", s));
-    [Fact] public void Imei() => SinirKontrol(AlanSinirlari.Imei, s => _ = new Telefon(1, "Apple", "iPhone", new string('1', s.Length)));
     [Fact] public void DonanimNotu() => SinirKontrol(AlanSinirlari.DonanimNotu, s => _ = new Bilgisayar(1, "L", "M", null, s));
     [Fact] public void HizmetAdi() => SinirKontrol(AlanSinirlari.HizmetAdi, s => _ = new HizmetKalemi(s, 10m, 30));
     [Fact] public void IsEmriNo() => SinirKontrol(AlanSinirlari.IsEmriNo, s => _ = YeniIsEmri(no: s));

@@ -20,6 +20,16 @@ public sealed partial class Kullanici
                 "Kullanıcı adı yalnızca küçük harf (a-z), rakam, nokta ve alt çizgi içerebilir.");
         }
 
+        if (ad.Length < AlanSinirlari.KullaniciAdiEnAz)
+        {
+            throw new DomainKuraliException($"Kullanıcı adı en az {AlanSinirlari.KullaniciAdiEnAz} karakter olmalıdır.");
+        }
+
+        if (!ad.Any(char.IsAsciiLetterOrDigit))
+        {
+            throw new DomainKuraliException("Kullanıcı adı en az bir harf ya da rakam içermelidir.");
+        }
+
         KullaniciAdi = Guard.EnCok(ad, "Kullanıcı adı", AlanSinirlari.KullaniciAdi)!;
         ParolaHash = Guard.DoluMetin(parolaHash, "Parola özeti", AlanSinirlari.ParolaOzeti);
         AdSoyad = Guard.DoluMetin(adSoyad, "Ad soyad", AlanSinirlari.AdSoyad);
