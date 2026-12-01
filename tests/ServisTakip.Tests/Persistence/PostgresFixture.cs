@@ -9,7 +9,7 @@ namespace ServisTakip.Tests.Persistence;
 /// <summary>Gerçek PostgreSQL 16 container'ı başlatır ve migration'ları uygular (tüm sınıflar paylaşır).</summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16").Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16").WithCommand("-c", "max_connections=400").Build();
 
     public async Task InitializeAsync()
     {

@@ -7,13 +7,18 @@ using WinForms = System.Windows.Forms.Application;
 using ServisTakip.Application.Cihazlar;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
+using ServisTakip.Application.Depolar;
 using ServisTakip.Application.Musteriler;
+using ServisTakip.Application.Yonetim;
+using ServisTakip.Domain.Varliklar;
 using ServisTakip.Infrastructure;
 using ServisTakip.Infrastructure.Cihazlar;
 using ServisTakip.Infrastructure.IsEmirleri;
 using ServisTakip.Infrastructure.Kimlik;
 using ServisTakip.Infrastructure.Musteriler;
+using ServisTakip.Infrastructure.Depolar;
 using ServisTakip.Infrastructure.Tohum;
+using ServisTakip.Infrastructure.Yonetim;
 
 namespace ServisTakip.UI;
 
@@ -86,6 +91,13 @@ internal static class Program
         builder.Services.AddSingleton<OdemeServisi>();
         builder.Services.AddSingleton<IIsEmriSorguDeposu, EfIsEmriSorguDeposu>();
         builder.Services.AddSingleton<IsEmriSorguServisi>();
+        builder.Services.AddSingleton<IAcikIsEmriSorgusu, EfAcikIsEmriSorgusu>();
+        builder.Services.AddSingleton<IKullaniciYonetimDeposu, EfKullaniciYonetimDeposu>();
+        builder.Services.AddSingleton<IParcaDeposu, EfParcaDeposu>();
+        builder.Services.AddSingleton<IRepository<HizmetKalemi>, EfRepository<HizmetKalemi>>();
+        builder.Services.AddSingleton<KullaniciYonetimServisi>();
+        builder.Services.AddSingleton<KayitDurumServisi>();
+        builder.Services.AddSingleton<KatalogServisi>();
         builder.Services.AddSingleton<VeriTohumlayici>();
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
