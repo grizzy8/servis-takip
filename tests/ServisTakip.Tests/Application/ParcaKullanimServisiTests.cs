@@ -15,28 +15,6 @@ public class ParcaKullanimServisiTests
     private static readonly Oturum Resepsiyon = new(5, "resp", "R", Rol.Resepsiyon);
     private static readonly Oturum Yonetici = new(1, "admin", "A", Rol.Yonetici);
 
-    private sealed class SahteKayitlar(Dictionary<int, (Parca Parca, int Stok)> parcalar) : IKilitliKayitlar
-    {
-        public Dictionary<int, int> Stoklar { get; } = parcalar.ToDictionary(p => p.Key, p => p.Value.Stok);
-        public List<KullanilanParca> Eklenen { get; } = [];
-        public List<KullanilanParca> Kaldirilan { get; } = [];
-        public List<StokHareketi> Hareketler { get; } = [];
-
-        public Parca? ParcaKilitleVeGetir(int parcaId) => parcalar.TryGetValue(parcaId, out var p) ? p.Parca : null;
-
-        public bool StokDus(int parcaId, int adet)
-        {
-            if (Stoklar[parcaId] < adet) { return false; }
-            Stoklar[parcaId] -= adet;
-            return true;
-        }
-
-        public void StokArttir(int parcaId, int adet) => Stoklar[parcaId] += adet;
-        public void Ekle(KullanilanParca satir) => Eklenen.Add(satir);
-        public void Ekle(StokHareketi hareket) => Hareketler.Add(hareket);
-        public void Kaldir(KullanilanParca satir) => Kaldirilan.Add(satir);
-    }
-
     private sealed class SahteCalistirici(KilitliIsEmri kayit) : IKilitliIsEmriCalistirici
     {
         public int CagriSayisi { get; private set; }

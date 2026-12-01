@@ -29,4 +29,13 @@ internal sealed class EfKilitliKayitlar(ServisTakipDbContext baglam) : IKilitliK
     public void Ekle(StokHareketi hareket) => baglam.StokHareketleri.Add(hareket);
 
     public void Kaldir(KullanilanParca satir) => baglam.KullanilanParcalar.Remove(satir);
+
+    public HizmetKalemi? HizmetKalemiGetir(int hizmetKalemiId) =>
+        baglam.HizmetKalemleri.AsNoTracking().SingleOrDefault(h => h.Id == hizmetKalemiId);
+
+    public void Ekle(IsEmriHizmeti satir) => baglam.IsEmriHizmetleri.Add(satir);
+
+    public void Kaldir(IsEmriHizmeti satir) => baglam.IsEmriHizmetleri.Remove(satir);
+
+    public void Ekle(Odeme odeme) => baglam.Odemeler.Add(odeme);
 }

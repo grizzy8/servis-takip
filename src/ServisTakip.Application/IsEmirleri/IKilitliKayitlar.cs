@@ -24,4 +24,14 @@ public interface IKilitliKayitlar
     void Ekle(StokHareketi hareket);
 
     void Kaldir(KullanilanParca satir);
+
+    /// <summary>Hizmet kataloğu kaydını okur (kilitlenmez; satıra fiyat ve garanti kopyalanır, B3).</summary>
+    HizmetKalemi? HizmetKalemiGetir(int hizmetKalemiId);
+
+    void Ekle(IsEmriHizmeti satir);
+
+    void Kaldir(IsEmriHizmeti satir);
+
+    /// <summary>Ödeme kaydı eklenir; eklendikten sonra değiştirilemez ve silinemez (O7), bu yüzden güncelleme/silme yoktur.</summary>
+    void Ekle(Odeme odeme);
 }

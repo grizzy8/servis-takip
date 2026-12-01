@@ -16,19 +16,19 @@ public sealed class ParcaKullanimServisi(IKilitliIsEmriCalistirici calistirici, 
     public Task<KullanilanParca> ParcaEkleAsync(
         int isEmriId, int parcaId, int adet, Oturum yapan, string? kilitNedeni = null, CancellationToken ct = default)
     {
-        YetkiKontrolu(yapan);
+        IsEmriYetkileri.KalemIslemiYapabilir(yapan, "Parça ekleme ve kaldırma");
         var simdi = zaman.GetUtcNow().UtcDateTime;
 
         return calistirici.CalistirAsync(isEmriId, kilitli =>
         {
-            TeknisyenKendiIsEmrindeMi(kilitli.IsEmri, yapan);
+            IsEmriYetkileri.TeknisyenKendiIsEmrinde(kilitli.IsEmri, yapan);
             var kayitlar = kilitli.Kayitlar;
 
             var parca = kayitlar.ParcaKilitleVeGetir(parcaId)
                 ?? throw new DomainKuraliException("Parça bulunamadı.");
 
             // Domain doğrulamaları ve kapanış kilidi önce; stok düşümü en sonda (hata olursa transaction geri alınır).
-            var satir = KullanilanParca.Ekle(kilitli.IsEmri, parca, adet, simdi, IslemYapani(yapan, simdi, kilitNedeni));
+            var satir = KullanilanParca.Ekle(kilitli.IsEmri, parca, adet, simdi, IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
 
             if (!kayitlar.StokDus(parcaId, adet))
             {
@@ -45,18 +45,18 @@ public sealed class ParcaKullanimServisi(IKilitliIsEmriCalistirici calistirici, 
     public Task ParcaKaldirAsync(
         int isEmriId, int kullanilanParcaId, Oturum yapan, string? kilitNedeni = null, CancellationToken ct = default)
     {
-        YetkiKontrolu(yapan);
+        IsEmriYetkileri.KalemIslemiYapabilir(yapan, "Parça ekleme ve kaldırma");
         var simdi = zaman.GetUtcNow().UtcDateTime;
 
         return calistirici.CalistirAsync(isEmriId, kilitli =>
         {
-            TeknisyenKendiIsEmrindeMi(kilitli.IsEmri, yapan);
+            IsEmriYetkileri.TeknisyenKendiIsEmrinde(kilitli.IsEmri, yapan);
             var kayitlar = kilitli.Kayitlar;
 
             var satir = kilitli.Parcalar.FirstOrDefault(p => p.Id == kullanilanParcaId)
                 ?? throw new DomainKuraliException("Parça satırı bu iş emrinde bulunamadı.");
 
-            kilitli.IsEmri.KapanisKilidiKontrolu("Parça kaldırıldı", IslemYapani(yapan, simdi, kilitNedeni));
+            kilitli.IsEmri.KapanisKilidiKontrolu("Parça kaldırıldı", IsEmriYetkileri.IslemYapani(yapan, simdi, kilitNedeni));
 
             kayitlar.ParcaKilitleVeGetir(satir.ParcaId);
             kayitlar.StokArttir(satir.ParcaId, satir.Adet);
@@ -65,25 +65,4 @@ public sealed class ParcaKullanimServisi(IKilitliIsEmriCalistirici calistirici, 
             return true;
         }, ct);
     }
-
-    private static void YetkiKontrolu(Oturum yapan)
-    {
-        ArgumentNullException.ThrowIfNull(yapan);
-
-        if (yapan.Rol is not (Rol.Teknisyen or Rol.Yonetici))
-        {
-            throw new DomainKuraliException("Parça ekleme ve kaldırma yalnızca Teknisyen veya Yönetici tarafından yapılır.");
-        }
-    }
-
-    private static void TeknisyenKendiIsEmrindeMi(IsEmri isEmri, Oturum yapan)
-    {
-        if (yapan.Rol == Rol.Teknisyen && isEmri.TeknisyenId != yapan.KullaniciId)
-        {
-            throw new DomainKuraliException("Teknisyen yalnızca kendisine atanan iş emrinde parça işlemi yapabilir.");
-        }
-    }
-
-    private static IslemYapan IslemYapani(Oturum yapan, DateTime simdi, string? kilitNedeni) =>
-        new(yapan.Rol, yapan.KullaniciId, simdi, kilitNedeni);
 }
