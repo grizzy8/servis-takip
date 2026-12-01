@@ -1,32 +1,49 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
+using WinForms = System.Windows.Forms.Application;
 using ServisTakip.Infrastructure;
 
 namespace ServisTakip.UI;
 
 internal static class Program
 {
+    private const int SaklananGunlukDosyaSayisi = 14;
+
     [STAThread]
     private static void Main(string[] args)
     {
-        ApplicationConfiguration.Initialize();
-
-        IHost host;
+        Log.Logger = GunlukOlustur();
         try
         {
-            host = KonakOlustur(args);
-        }
-        catch (InvalidOperationException hata)
-        {
-            // Yapılandırma eksikse (örn. bağlantı dizesi yok) uygulama sade bir mesajla durur (G1, G2).
-            MessageBox.Show(hata.Message, "Yapılandırma hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
+            ApplicationConfiguration.Initialize();
+            GenelYakalayicilariKur();
 
-        using (host)
+            IHost host;
+            try
+            {
+                host = KonakOlustur(args);
+            }
+            catch (InvalidOperationException hata)
+            {
+                // Yapılandırma eksikse (örn. bağlantı dizesi yok) uygulama sade bir mesajla durur.
+                Log.Error(hata, "Uygulama yapılandırması eksik");
+                MessageBox.Show(hata.Message, "Yapılandırma hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            using (host)
+            {
+                Log.Information("Uygulama başlatıldı");
+                WinForms.Run(host.Services.GetRequiredService<Form1>());
+            }
+        }
+        finally
         {
-            Application.Run(host.Services.GetRequiredService<Form1>());
+            Log.Information("Uygulama kapandı");
+            Log.CloseAndFlush();
         }
     }
 
@@ -37,9 +54,48 @@ internal static class Program
         // Bağlantı dizesi repoda değil, User Secrets'ta ya da ortam değişkenindedir (G8).
         builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
 
+        builder.Logging.ClearProviders();
+        builder.Logging.AddSerilog(Log.Logger);
+
         builder.Services.AddServisTakipVeriErisimi(builder.Configuration[ServiceCollectionExtensions.BaglantiAnahtari]);
         builder.Services.AddTransient<Form1>();
 
         return builder.Build();
+    }
+
+    /// <summary>
+    /// Günlük dosyaları repoda değil, kullanıcının yerel uygulama verisi klasöründe tutulur
+    /// (%LOCALAPPDATA%\ServisTakip\logs). Bağlantı dizesi ya da parola günlüğe yazılmaz.
+    /// </summary>
+    private static Serilog.ILogger GunlukOlustur()
+    {
+        var klasor = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ServisTakip", "logs");
+
+        return new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
+            .WriteTo.File(
+                Path.Combine(klasor, "servis-takip-.log"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: SaklananGunlukDosyaSayisi)
+            .CreateLogger();
+    }
+
+    private static void GenelYakalayicilariKur()
+    {
+        // Arayüz iş parçacığındaki yakalanmamış hata: sade mesaj göster, uygulama açık kalsın.
+        WinForms.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        WinForms.ThreadException += (_, e) => HataGosterici.Isle(e.Exception);
+
+        // Diğer iş parçacıklarında devam edilemez; yalnızca günlüğe yazılır.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log.Fatal(e.ExceptionObject as Exception, "Yakalanmamış hata (uygulama kapanıyor)");
+
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Error(e.Exception, "Gözlenmeyen görev hatası");
+            e.SetObserved();
+        };
     }
 }
