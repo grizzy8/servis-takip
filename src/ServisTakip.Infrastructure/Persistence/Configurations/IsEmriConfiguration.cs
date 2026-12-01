@@ -55,6 +55,12 @@ internal sealed class IsEmriConfiguration : IEntityTypeConfiguration<IsEmri>
             .HasForeignKey(g => g.IsEmriId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(i => i.DurumGecmisi).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(i => i.KilitMudahaleleri)
+            .WithOne()
+            .HasForeignKey(m => m.IsEmriId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(i => i.KilitMudahaleleri).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     private static void TabloKisitlari(Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<IsEmri> t)

@@ -359,6 +359,42 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.KapanisKilidiMudahalesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("IsEmriId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Neden")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciId");
+
+                    b.HasIndex("IsEmriId", "Tarih");
+
+                    b.ToTable("KapanisKilidiMudahalesi", (string)null);
+                });
+
             modelBuilder.Entity("ServisTakip.Domain.Varliklar.KategoriParcaEslemesi", b =>
                 {
                     b.Property<int>("Id")
@@ -796,6 +832,21 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ServisTakip.Domain.Varliklar.KapanisKilidiMudahalesi", b =>
+                {
+                    b.HasOne("ServisTakip.Domain.Varliklar.IsEmri", null)
+                        .WithMany("KilitMudahaleleri")
+                        .HasForeignKey("IsEmriId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ServisTakip.Domain.Varliklar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ServisTakip.Domain.Varliklar.KategoriParcaEslemesi", b =>
                 {
                     b.HasOne("ServisTakip.Domain.Varliklar.ArizaKategorisi", null)
@@ -858,6 +909,8 @@ namespace ServisTakip.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ServisTakip.Domain.Varliklar.IsEmri", b =>
                 {
                     b.Navigation("DurumGecmisi");
+
+                    b.Navigation("KilitMudahaleleri");
                 });
 #pragma warning restore 612, 618
         }

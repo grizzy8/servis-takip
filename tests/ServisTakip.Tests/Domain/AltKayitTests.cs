@@ -81,9 +81,9 @@ public class AltKayitTests
     }
 
     [Fact]
-    public void ParcaHizmetDegisikligiKontrolu_openOrder_doesNotThrow()
+    public void KapanisKilidiKontrolu_openOrder_doesNotThrow()
     {
-        AcikIsEmri().ParcaHizmetDegisikligiKontrolu();
+        AcikIsEmri().KapanisKilidiKontrolu("Parça eklendi");
     }
 
     // --- IsEmriHizmeti ---

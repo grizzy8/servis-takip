@@ -10,6 +10,7 @@ namespace ServisTakip.Domain.Varliklar;
 public sealed class IsEmri
 {
     private readonly List<IsEmriDurumGecmisi> _durumGecmisi = [];
+    private readonly List<KapanisKilidiMudahalesi> _kilitMudahaleleri = [];
 
     private IsEmri()
     {
@@ -64,6 +65,9 @@ public sealed class IsEmri
 
     public IReadOnlyList<IsEmriDurumGecmisi> DurumGecmisi => _durumGecmisi;
 
+    /// <summary>Yöneticinin kapanış kilidini aşarak yaptığı değişikliklerin denetim kayıtları (B2).</summary>
+    public IReadOnlyList<KapanisKilidiMudahalesi> KilitMudahaleleri => _kilitMudahaleleri;
+
     /// <summary>
     /// Yeni iş emri açar: durum Beklemede, ilk geçmiş satırı (eski durum boş) aynı anda oluşur.
     /// <paramref name="isEmriNo"/> sequence'den servis katmanında alınıp verilir.
@@ -117,14 +121,19 @@ public sealed class IsEmri
         TeknisyenId = teknisyenId;
     }
 
-    public void ArizaTespitiGir(string arizaTespiti, decimal? tahminiUcret)
+    /// <summary>
+    /// Tespit ve tahmini ücreti girer. İptal, Onarılamadı ve Teslim Edildi'de ücret düzenlenemez (B2);
+    /// yalnızca Yönetici <paramref name="yapan"/> ile, neden girerek değiştirebilir.
+    /// </summary>
+    public void ArizaTespitiGir(string arizaTespiti, decimal? tahminiUcret, IslemYapan? yapan = null)
     {
-        SaltOkunurKontrolu();
         var tespit = Guard.DoluMetin(arizaTespiti, "Arıza tespiti");
         if (tahminiUcret is { } ucret)
         {
             Guard.NegatifOlmayan(ucret, "Tahmini ücret");
         }
+
+        KapanisKilidiKontrolu("Tahmini ücret ve tespit değiştirildi", yapan);
 
         ArizaTespiti = tespit;
         TahminiUcret = tahminiUcret;
@@ -258,16 +267,31 @@ public sealed class IsEmri
     }
 
     /// <summary>
-    /// Parça/hizmet ekleme, kaldırma ve ücret düzenleme için kapanış kilidini denetler (B2):
-    /// İptal, Onarılamadı ve Teslim Edildi'de yapılamaz. Yönetici kilidi, durumu D3 ile geri
-    /// açarak aşar. Ödeme bu kilide takılmaz.
+    /// Kapanış kilidini (B2) denetler: İptal, Onarılamadı ve Teslim Edildi'de parça, hizmet ve ücret
+    /// düzenlenemez. Yönetici, neden girerek kilidi aşabilir; bu durumda denetim kaydı eklenir.
+    /// Kilit yoksa hiçbir şey yapmaz ve kayıt eklemez. Çağıran, kendi doğrulamalarını bundan önce yapmalıdır:
+    /// kayıt yalnızca işlem gerçekten uygulanacaksa eklenmelidir. Ödeme bu kilide takılmaz.
     /// </summary>
-    public void ParcaHizmetDegisikligiKontrolu()
+    /// <param name="islem">Denetim kaydına yazılan kısa açıklama (örn. "Parça eklendi").</param>
+    public void KapanisKilidiKontrolu(string islem, IslemYapan? yapan = null)
     {
-        if (IsEmriDurum.Olustur(Durum).KapanisKilidiVarMi)
+        if (!IsEmriDurum.Olustur(Durum).KapanisKilidiVarMi)
         {
-            throw new DomainKuraliException($"{Durum} durumundaki iş emrinde parça ve hizmet değiştirilemez.");
+            return;
         }
+
+        if (yapan is null || yapan.Rol != Rol.Yonetici)
+        {
+            throw new DomainKuraliException(
+                $"{Durum} durumundaki iş emri kilitlidir; yalnızca yönetici neden girerek değiştirebilir.");
+        }
+
+        if (string.IsNullOrWhiteSpace(yapan.KilitNedeni))
+        {
+            throw new DomainKuraliException("Kilitli iş emrini değiştirmek için neden girilmelidir.");
+        }
+
+        _kilitMudahaleleri.Add(new KapanisKilidiMudahalesi(yapan.KullaniciId, yapan.Zaman, islem, yapan.KilitNedeni));
     }
 
     private static IsEmriSonucu TeslimSonucunuBelirle(IsEmriDurumu eski, IsEmriSonucu? acikSonuc) =>

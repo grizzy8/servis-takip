@@ -38,9 +38,9 @@ public sealed class KullanilanParca
     /// <summary>Satır tutarı: adet × birim fiyat.</summary>
     public decimal Tutar => Adet * BirimFiyat;
 
-    public static KullanilanParca Ekle(IsEmri isEmri, Parca parca, int adet, DateTime simdi)
+    /// <param name="yapan">Yalnızca kilitli (kapanmış) iş emrinde, Yönetici override'ı için gerekir (B2).</param>
+    public static KullanilanParca Ekle(IsEmri isEmri, Parca parca, int adet, DateTime simdi, IslemYapan? yapan = null)
     {
-        isEmri.ParcaHizmetDegisikligiKontrolu();
         if (!parca.Aktif)
         {
             throw new DomainKuraliException("Pasif parça yeni iş emrine eklenemez.");
@@ -51,6 +51,9 @@ public sealed class KullanilanParca
             throw new DomainKuraliException("Adet sıfırdan büyük olmalıdır.");
         }
 
-        return new KullanilanParca(isEmri.Id, parca, adet, Guard.Utc(simdi, nameof(simdi)));
+        var tarih = Guard.Utc(simdi, nameof(simdi));
+        isEmri.KapanisKilidiKontrolu("Parça eklendi", yapan);
+
+        return new KullanilanParca(isEmri.Id, parca, adet, tarih);
     }
 }

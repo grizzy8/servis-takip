@@ -31,21 +31,26 @@ public sealed class IsEmriHizmeti
 
     public DateTime EklenmeTarihi { get; private set; }
 
-    public static IsEmriHizmeti Ekle(IsEmri isEmri, HizmetKalemi hizmet, DateTime simdi, decimal? ucret = null)
+    /// <param name="yapan">Yalnızca kilitli (kapanmış) iş emrinde, Yönetici override'ı için gerekir (B2).</param>
+    public static IsEmriHizmeti Ekle(IsEmri isEmri, HizmetKalemi hizmet, DateTime simdi, decimal? ucret = null, IslemYapan? yapan = null)
     {
-        isEmri.ParcaHizmetDegisikligiKontrolu();
         if (!hizmet.Aktif)
         {
             throw new DomainKuraliException("Pasif hizmet kalemi yeni iş emrine eklenemez.");
         }
 
         var satirUcreti = Guard.NegatifOlmayan(ucret ?? hizmet.VarsayilanUcret, "Ücret");
-        return new IsEmriHizmeti(isEmri.Id, hizmet, satirUcreti, Guard.Utc(simdi, nameof(simdi)));
+        var tarih = Guard.Utc(simdi, nameof(simdi));
+        isEmri.KapanisKilidiKontrolu("Hizmet eklendi", yapan);
+
+        return new IsEmriHizmeti(isEmri.Id, hizmet, satirUcreti, tarih);
     }
 
-    public void UcretDegistir(IsEmri isEmri, decimal yeniUcret)
+    public void UcretDegistir(IsEmri isEmri, decimal yeniUcret, IslemYapan? yapan = null)
     {
-        isEmri.ParcaHizmetDegisikligiKontrolu();
-        Ucret = Guard.NegatifOlmayan(yeniUcret, "Ücret");
+        var temiz = Guard.NegatifOlmayan(yeniUcret, "Ücret");
+        isEmri.KapanisKilidiKontrolu("Hizmet ücreti değiştirildi", yapan);
+
+        Ucret = temiz;
     }
 }
