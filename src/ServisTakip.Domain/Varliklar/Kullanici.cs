@@ -42,6 +42,15 @@ public sealed partial class Kullanici
     public void ParolaHashDegistir(string yeniHash) =>
         ParolaHash = Guard.DoluMetin(yeniHash, "Parola özeti");
 
+    /// <summary>
+    /// Rolü değiştirir (K3). Açık iş emri olan teknisyenin rolünün değişmesi ya da yöneticinin kendi rolünü
+    /// düşürmesi gibi kurallar kullanıcı yönetimi servisinde (C8) denetlenir; burada yalnızca geçerli rol aranır.
+    /// </summary>
+    public void RolDegistir(Rol yeniRol) =>
+        Rol = Enum.IsDefined(yeniRol)
+            ? yeniRol
+            : throw new DomainKuraliException("Geçersiz rol.");
+
     public void Pasiflestir() => Aktif = false;
 
     public void Aktiflestir() => Aktif = true;

@@ -61,4 +61,27 @@ public class KullaniciTests
         kullanici.Aktiflestir();
         Assert.True(kullanici.Aktif);
     }
+
+    [Theory]
+    [InlineData(Rol.Resepsiyon, Rol.Teknisyen)]
+    [InlineData(Rol.Teknisyen, Rol.Yonetici)]
+    [InlineData(Rol.Yonetici, Rol.Resepsiyon)]
+    public void RolDegistir_changesRole(Rol eski, Rol yeni)
+    {
+        var kullanici = new Kullanici("ali", "hash", "Ali", eski);
+
+        kullanici.RolDegistir(yeni);
+
+        Assert.Equal(yeni, kullanici.Rol);
+    }
+
+    [Fact]
+    public void RolDegistir_undefinedRole_throwsAndKeepsOldRole()
+    {
+        var kullanici = new Kullanici("ali", "hash", "Ali", Rol.Teknisyen);
+
+        Assert.Throws<DomainKuraliException>(() => kullanici.RolDegistir((Rol)99));
+
+        Assert.Equal(Rol.Teknisyen, kullanici.Rol);
+    }
 }
