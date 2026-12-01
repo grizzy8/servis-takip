@@ -5,10 +5,12 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using WinForms = System.Windows.Forms.Application;
 using ServisTakip.Application.Cihazlar;
+using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Musteriler;
 using ServisTakip.Infrastructure;
 using ServisTakip.Infrastructure.Cihazlar;
+using ServisTakip.Infrastructure.IsEmirleri;
 using ServisTakip.Infrastructure.Kimlik;
 using ServisTakip.Infrastructure.Musteriler;
 using ServisTakip.Infrastructure.Tohum;
@@ -74,6 +76,9 @@ internal static class Program
         builder.Services.AddSingleton<MusteriServisi>();
         builder.Services.AddSingleton<ICihazDeposu, EfCihazDeposu>();
         builder.Services.AddSingleton<CihazServisi>();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<IIsEmriDeposu, EfIsEmriDeposu>();
+        builder.Services.AddSingleton<IsEmriAcmaServisi>();
         builder.Services.AddSingleton<VeriTohumlayici>();
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
