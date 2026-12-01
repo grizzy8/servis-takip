@@ -50,8 +50,18 @@ internal static class Program
 
             using (host)
             {
-                host.Services.GetRequiredService<VeriTohumlayici>()
-                    .TohumlaAsync(host.Services.GetRequiredService<TohumSecenekleri>()).GetAwaiter().GetResult();
+                try
+                {
+                    host.Services.GetRequiredService<VeriTohumlayici>()
+                        .TohumlaAsync(host.Services.GetRequiredService<TohumSecenekleri>()).GetAwaiter().GetResult();
+                }
+                catch (Exception hata)
+                {
+                    // PostgreSQL kapalıysa vb.: varsayılan çökme penceresi yerine sade mesaj, ayrıntı günlüğe.
+                    HataGosterici.BaslangicHatasi(hata);
+                    return;
+                }
+
                 Log.Information("Uygulama başlatıldı");
                 WinForms.Run(host.Services.GetRequiredService<Form1>());
             }

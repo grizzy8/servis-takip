@@ -60,4 +60,27 @@ public class HataCeviriciTests
     {
         Assert.Throws<ArgumentNullException>(() => HataCevirici.Cevir(null!));
     }
+
+    [Theory]
+    [InlineData("Failed to connect to 127.0.0.1:5432 Password=Gizli123")]
+    [InlineData("57P03: the database system is starting up")]
+    public void CevirBaslangic_dbOrUnknownFailure_showsConnectionMessageWithoutInternals(string icMesaj)
+    {
+        var sonuc = HataCevirici.CevirBaslangic(new InvalidOperationException(icMesaj));
+
+        Assert.Equal(HataCevirici.VeritabaniBaglantiMesaji, sonuc.KullaniciMesaji);
+        Assert.Contains("Veritabanına bağlanılamadı", sonuc.KullaniciMesaji);
+        Assert.DoesNotContain("Password", sonuc.KullaniciMesaji);
+        Assert.DoesNotContain("127.0.0.1", sonuc.KullaniciMesaji);
+        Assert.Equal(GunlukDuzeyi.Hata, sonuc.GunlukDuzeyi);
+    }
+
+    [Fact]
+    public void CevirBaslangic_domainRuleViolation_stillShowsItsOwnMessage()
+    {
+        var sonuc = HataCevirici.CevirBaslangic(new DomainKuraliException("Kategori adı boş olamaz."));
+
+        Assert.Equal("Kategori adı boş olamaz.", sonuc.KullaniciMesaji);
+        Assert.Equal(GunlukDuzeyi.Uyari, sonuc.GunlukDuzeyi);
+    }
 }
