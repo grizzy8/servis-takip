@@ -185,6 +185,9 @@ public class YonetimVeritabaniTests(PostgresFixture db)
         await KapatVeTeslimEtAsync(o, isEmriId);
 
         await o.Kullanicilar.PasiflestirAsync(o.TeknisyenId, o.Yonetici);
+
+        await using var baglam = o.Fabrika.CreateDbContext();
+        Assert.False((await baglam.Kullanicilar.SingleAsync(k => k.Id == o.TeknisyenId)).Aktif);
     }
 
     [Fact]

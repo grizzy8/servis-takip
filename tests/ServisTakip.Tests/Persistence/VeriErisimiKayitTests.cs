@@ -44,6 +44,8 @@ public class VeriErisimiKayitTests(PostgresFixture db)
         await using var baglam = await fabrika.CreateDbContextAsync();
 
         Assert.True(await baglam.Database.CanConnectAsync());
-        Assert.True(await baglam.Kullanicilar.CountAsync() >= 0);
+        Assert.Empty(await baglam.Database.GetPendingMigrationsAsync());
+        Assert.NotEmpty(await baglam.Database.GetAppliedMigrationsAsync());
+        await baglam.Kullanicilar.AsNoTracking().ToListAsync(); // şema ile eşleme uyumlu: sorgu hata vermez
     }
 }

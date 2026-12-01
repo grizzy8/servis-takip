@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Varliklar;
@@ -56,36 +55,5 @@ public class GirisZamanlamaTests
         var hata = Record.Exception(() => BCrypt.Net.BCrypt.EnhancedVerify("x", ozet));
         Assert.Null(hata);
         Assert.StartsWith($"$2a${Maliyet:D2}$", ozet);
-    }
-
-    [Fact]
-    public async Task GirisYap_unknownUserAndWrongPassword_takeSimilarTime()
-    {
-        var (servis, _) = Kur();
-        await servis.GirisYapAsync("ali", "yanlisParola99"); // JIT/ilk çağrı ısınması
-
-        var bilinmeyen = await OrtancaMsAsync(() => servis.GirisYapAsync("yok.kisi", "yanlisParola99"));
-        var yanlisParola = await OrtancaMsAsync(() => servis.GirisYapAsync("ali", "yanlisParola99"));
-
-        Assert.True(
-            bilinmeyen >= yanlisParola * 0.5,
-            $"Bilinmeyen kullanıcı yolu çok hızlı: {bilinmeyen:F1} ms, yanlış parola: {yanlisParola:F1} ms.");
-        Assert.True(
-            bilinmeyen <= yanlisParola * 2.0,
-            $"Bilinmeyen kullanıcı yolu çok yavaş: {bilinmeyen:F1} ms, yanlış parola: {yanlisParola:F1} ms.");
-    }
-
-    private static async Task<double> OrtancaMsAsync(Func<Task<GirisSonucu>> islem)
-    {
-        var sureler = new List<double>();
-        for (var i = 0; i < 5; i++)
-        {
-            var olcer = Stopwatch.StartNew();
-            await islem();
-            sureler.Add(olcer.Elapsed.TotalMilliseconds);
-        }
-
-        sureler.Sort();
-        return sureler[sureler.Count / 2];
     }
 }

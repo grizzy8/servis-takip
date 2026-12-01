@@ -86,9 +86,13 @@ public class AltKayitTests
     }
 
     [Fact]
-    public void KapanisKilidiniUygula_openOrder_doesNotThrow()
+    public void KapanisKilidiniUygula_openOrder_doesNotThrowAndRecordsNothing()
     {
-        AcikIsEmri().KapanisKilidiniUygula("Parça eklendi");
+        var isEmri = AcikIsEmri();
+
+        isEmri.KapanisKilidiniUygula("Parça eklendi");
+
+        Assert.Empty(isEmri.KilitMudahaleleri);
     }
 
     // --- IsEmriHizmeti ---

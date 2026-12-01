@@ -105,31 +105,7 @@ internal static class Program
         builder.Logging.AddSerilog(Log.Logger);
 
         builder.Services.AddServisTakipVeriErisimi(builder.Configuration[ServiceCollectionExtensions.BaglantiAnahtari]);
-        builder.Services.AddSingleton<IParolaOzetleyici, BCryptParolaOzetleyici>();
-        builder.Services.AddSingleton<IKullaniciDeposu, EfKullaniciDeposu>();
-        builder.Services.AddSingleton<GirisServisi>();
-        builder.Services.AddSingleton<IMusteriDeposu, EfMusteriDeposu>();
-        builder.Services.AddSingleton<MusteriServisi>();
-        builder.Services.AddSingleton<ICihazDeposu, EfCihazDeposu>();
-        builder.Services.AddSingleton<CihazServisi>();
-        builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<IIsEmriDeposu, EfIsEmriDeposu>();
-        builder.Services.AddSingleton<IsEmriAcmaServisi>();
-        builder.Services.AddSingleton<IKilitliIsEmriCalistirici, EfKilitliIsEmriCalistirici>();
-        builder.Services.AddSingleton<IsEmriIslemServisi>();
-        builder.Services.AddSingleton<ParcaKullanimServisi>();
-        builder.Services.AddSingleton<HizmetKullanimServisi>();
-        builder.Services.AddSingleton<OdemeServisi>();
-        builder.Services.AddSingleton<IIsEmriSorguDeposu, EfIsEmriSorguDeposu>();
-        builder.Services.AddSingleton<IsEmriSorguServisi>();
-        builder.Services.AddSingleton<IAcikIsEmriSorgusu, EfAcikIsEmriSorgusu>();
-        builder.Services.AddSingleton<IKullaniciYonetimDeposu, EfKullaniciYonetimDeposu>();
-        builder.Services.AddSingleton<IParcaDeposu, EfParcaDeposu>();
-        builder.Services.AddSingleton<IRepository<HizmetKalemi>, EfRepository<HizmetKalemi>>();
-        builder.Services.AddSingleton<KullaniciYonetimServisi>();
-        builder.Services.AddSingleton<KayitDurumServisi>();
-        builder.Services.AddSingleton<KatalogServisi>();
-        builder.Services.AddSingleton<VeriTohumlayici>();
+        builder.Services.AddServisTakipServisleri();
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
             builder.Configuration[TohumSecenekleri.ParolaAnahtari]));

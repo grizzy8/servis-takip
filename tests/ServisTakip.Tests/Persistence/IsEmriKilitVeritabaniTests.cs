@@ -194,12 +194,36 @@ public class IsEmriKilitVeritabaniTests(PostgresFixture db)
         var baskaKayit = Task.Run(() => o.Calistirici.CalistirAsync(ikinci, _ => 3));
 
         Assert.Equal(3, await baskaKayit.WaitAsync(TimeSpan.FromSeconds(10)));
-        await Task.Delay(700);
+        await SatirKilidiBekleyenOlanaKadarBekleAsync(o);
         Assert.False(ayniKayit.IsCompleted);
 
         birak.Set();
         Assert.Equal(1, await tutan);
         Assert.Equal(2, await ayniKayit.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    /// <summary>
+    /// Sabit süre uyumak yerine, veritabanında gerçekten bir satır kilidi bekleyen oturum görülene kadar bekler;
+    /// "ikinci çağıran bloklandı" iddiası böylece zamanlamaya değil gözlenen duruma dayanır.
+    /// </summary>
+    private static async Task SatirKilidiBekleyenOlanaKadarBekleAsync(Ortam ortam)
+    {
+        await using var baglam = ortam.Fabrika.CreateDbContext();
+        var bitis = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < bitis)
+        {
+            var bekleyen = await baglam.Database
+                .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
+                .SingleAsync();
+            if (bekleyen > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(25);
+        }
+
+        Assert.Fail("Satır kilidi bekleyen bir işlem görülmedi.");
     }
 
     [Fact]

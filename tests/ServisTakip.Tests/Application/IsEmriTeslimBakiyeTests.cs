@@ -26,17 +26,7 @@ public class IsEmriTeslimBakiyeTests
     /// <summary>Beklemede iş emri: 100 ₺ hizmet, 50 ₺ muayene (alınır), 50 ₺ nihai ödeme.</summary>
     private static (IsEmriIslemServisi Servis, IsEmri IsEmri) Kur(decimal odenen = 50m)
     {
-        var isEmri = IsEmri.Ac("2026-000001", 10, 5, "Ekran", true, true, 50m, true, Simdi.AddDays(-3));
-        IdAta(isEmri, 100);
-
-        var hizmet = new HizmetKalemi("İşçilik", 100m, 30);
-        IdAta(hizmet, 60);
-        var satir = IsEmriHizmeti.Ekle(isEmri, hizmet, Simdi.AddDays(-2));
-        var odemeler = odenen > 0
-            ? new List<Odeme> { Odeme.Olustur(isEmri, OdemeTuru.Nihai, OdemeYontemi.Nakit, odenen, 5, Simdi.AddDays(-1), 0m) }
-            : [];
-
-        var kilitli = new KilitliIsEmri(isEmri, [], [satir], odemeler, new SahteKayitlar());
+        var (kilitli, isEmri) = KurKilitli(odenen);
         return (new IsEmriIslemServisi(new SahteCalistirici(kilitli), null!, new SabitZaman(Simdi)), isEmri);
     }
 
