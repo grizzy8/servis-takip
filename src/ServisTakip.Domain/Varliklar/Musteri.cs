@@ -1,0 +1,68 @@
+using ServisTakip.Domain.Normalizasyon;
+
+namespace ServisTakip.Domain.Varliklar;
+
+/// <summary>
+/// Cihazını onarıma getiren kişi. <see cref="TelefonNorm"/> ve <see cref="AramaAdi"/> kaynak alan
+/// değiştiğinde yalnızca bu sınıfın metotlarıyla yeniden hesaplanır (05 §8).
+/// </summary>
+public sealed class Musteri
+{
+    private Musteri()
+    {
+    }
+
+    public Musteri(string adSoyad, string telefon)
+    {
+        AdSoyadDegistir(adSoyad);
+        TelefonDegistir(telefon);
+        Aktif = true;
+    }
+
+    public int Id { get; private set; }
+
+    public string AdSoyad { get; private set; } = null!;
+
+    /// <summary>Kullanıcının girdiği hâliyle gösterilir.</summary>
+    public string Telefon { get; private set; } = null!;
+
+    public string TelefonNorm { get; private set; } = null!;
+
+    public string AramaAdi { get; private set; } = null!;
+
+    public string? Eposta { get; private set; }
+
+    public string? Not { get; private set; }
+
+    public bool Aktif { get; private set; }
+
+    public void AdSoyadDegistir(string adSoyad)
+    {
+        var temiz = Guard.DoluMetin(adSoyad, "Ad soyad");
+        AdSoyad = temiz;
+        AramaAdi = Normalizer.AramaAdi(temiz);
+    }
+
+    public void TelefonDegistir(string telefon)
+    {
+        var temiz = Guard.DoluMetin(telefon, "Telefon");
+        var norm = Normalizer.Telefon(temiz);
+        if (norm.Length == 0)
+        {
+            throw new DomainKuraliException("Telefon en az bir rakam içermelidir.");
+        }
+
+        Telefon = temiz;
+        TelefonNorm = norm;
+    }
+
+    public void IletisimNotuGuncelle(string? eposta, string? not)
+    {
+        Eposta = Guard.IsteBagliMetin(eposta);
+        Not = Guard.IsteBagliMetin(not);
+    }
+
+    public void Pasiflestir() => Aktif = false;
+
+    public void Aktiflestir() => Aktif = true;
+}

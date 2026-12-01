@@ -1,0 +1,51 @@
+using System.Text.RegularExpressions;
+using ServisTakip.Domain.Enums;
+using ServisTakip.Domain.Normalizasyon;
+
+namespace ServisTakip.Domain.Varliklar;
+
+/// <summary>Uygulamayı kullanan kişi. Silinmez, pasifleştirilir (K3).</summary>
+public sealed partial class Kullanici
+{
+    private Kullanici()
+    {
+    }
+
+    public Kullanici(string kullaniciAdi, string parolaHash, string adSoyad, Rol rol)
+    {
+        var ad = Normalizer.KullaniciAdi(kullaniciAdi);
+        if (!KullaniciAdiDeseni().IsMatch(ad))
+        {
+            throw new DomainKuraliException(
+                "Kullanıcı adı yalnızca küçük harf (a-z), rakam, nokta ve alt çizgi içerebilir.");
+        }
+
+        KullaniciAdi = ad;
+        ParolaHash = Guard.DoluMetin(parolaHash, "Parola özeti");
+        AdSoyad = Guard.DoluMetin(adSoyad, "Ad soyad");
+        Rol = rol;
+        Aktif = true;
+    }
+
+    public int Id { get; private set; }
+
+    public string KullaniciAdi { get; private set; } = null!;
+
+    public string ParolaHash { get; private set; } = null!;
+
+    public string AdSoyad { get; private set; } = null!;
+
+    public Rol Rol { get; private set; }
+
+    public bool Aktif { get; private set; }
+
+    public void ParolaHashDegistir(string yeniHash) =>
+        ParolaHash = Guard.DoluMetin(yeniHash, "Parola özeti");
+
+    public void Pasiflestir() => Aktif = false;
+
+    public void Aktiflestir() => Aktif = true;
+
+    [GeneratedRegex("^[a-z0-9._]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex KullaniciAdiDeseni();
+}
