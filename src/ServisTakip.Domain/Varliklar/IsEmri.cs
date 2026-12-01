@@ -321,14 +321,24 @@ public sealed class IsEmri
         _kilitMudahaleleri.Add(new KapanisKilidiMudahalesi(yapan.KullaniciId, yapan.Zaman, islem, yapan.KilitNedeni));
     }
 
+    /// <summary>
+    /// Teslim Edildi'ye geçilirse iş emrine yazılacak sonucu, geçişi yapmadan önceden hesaplar (bakiye kontrolü, geçişin
+    /// sonucundaki duruma göre yapılsın diye). Sonuç belirlenemiyorsa (sonuç verilmemiş) null döner; geçiş bu durumda
+    /// zaten hata verir.
+    /// </summary>
+    public IsEmriSonucu? TeslimSonucunuOnizle(IsEmriSonucu? acikSonuc) => TeslimSonucuAdayi(Durum, acikSonuc);
+
     private static IsEmriSonucu TeslimSonucunuBelirle(IsEmriDurumu eski, IsEmriSonucu? acikSonuc) =>
+        TeslimSonucuAdayi(eski, acikSonuc) ?? throw new DomainKuraliException(
+            $"{eski} durumundan teslime geçişte sonuç (Onarıldı, Onarılamadı, İptal) belirtilmelidir.");
+
+    private static IsEmriSonucu? TeslimSonucuAdayi(IsEmriDurumu eski, IsEmriSonucu? acikSonuc) =>
         eski switch
         {
             IsEmriDurumu.Hazir => IsEmriSonucu.Onarildi,
             IsEmriDurumu.Onarilamadi => IsEmriSonucu.Onarilamadi,
             IsEmriDurumu.Iptal => IsEmriSonucu.Iptal,
-            _ => acikSonuc ?? throw new DomainKuraliException(
-                $"{eski} durumundan teslime geçişte sonuç (Onarıldı, Onarılamadı, İptal) belirtilmelidir."),
+            _ => acikSonuc,
         };
 
     /// <summary>Teslim Edildi'deki iş emri salt okunurdur (B2).</summary>

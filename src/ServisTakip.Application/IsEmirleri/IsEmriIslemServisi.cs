@@ -53,16 +53,22 @@ public sealed class IsEmriIslemServisi(
         var simdi = zaman.GetUtcNow().UtcDateTime;
         return calistirici.CalistirAsync(istek.IsEmriId, kilitli =>
         {
-            decimal? bakiye = istek.Hedef == IsEmriDurumu.TeslimEdildi ? BakiyeHesapla(kilitli) : null;
+            decimal? bakiye = istek.Hedef == IsEmriDurumu.TeslimEdildi ? TeslimBakiyesiHesapla(kilitli, istek.Sonuc) : null;
             kilitli.IsEmri.DurumDegistir(
                 istek.Hedef, yapan.Rol, yapan.KullaniciId, simdi, istek.YoneticiNedeni, istek.Sonuc, bakiye, istek.Muayene);
             return kilitli.IsEmri;
         }, ct);
     }
 
-    private static decimal BakiyeHesapla(KilitliIsEmri kilitli)
+    /// <summary>
+    /// Bakiye, geçişten SONRAKİ durum ve sonuçla hesaplanır: geçiş Sonuç'u da değiştirir (örn. İptal), bu da toplamı
+    /// muayene ücretine indirir. Sonuç belirlenemezse (verilmemiş) geçiş zaten hata verir; o durumda mevcut sonuç kullanılır.
+    /// </summary>
+    public static decimal TeslimBakiyesiHesapla(KilitliIsEmri kilitli, IsEmriSonucu? istenenSonuc)
     {
-        var toplam = Ucretlendirme.Toplam(kilitli.IsEmri, kilitli.Parcalar, kilitli.Hizmetler);
+        var teslimSonucu = kilitli.IsEmri.TeslimSonucunuOnizle(istenenSonuc) ?? kilitli.IsEmri.Sonuc;
+        var toplam = Ucretlendirme.Toplam(
+            kilitli.IsEmri, kilitli.Parcalar, kilitli.Hizmetler, IsEmriDurumu.TeslimEdildi, teslimSonucu);
         return Ucretlendirme.Bakiye(toplam, Ucretlendirme.NetOdenen(kilitli.Odemeler));
     }
 }

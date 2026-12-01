@@ -42,6 +42,24 @@ public static class Ucretlendirme
             parcalar.Sum(p => p.Tutar),
             hizmetler.Sum(h => h.Ucret));
 
+    /// <summary>
+    /// Geçiş sonrası durum ve sonuca göre toplam: iş emrinin muayene bilgisi aynen kullanılır, durum ve sonuç ise
+    /// verilenlerdir. Teslim kontrolü, Sonuç'u geçişle birlikte değiştirdiği için bunu kullanır (D4).
+    /// </summary>
+    public static decimal Toplam(
+        IsEmri isEmri,
+        IEnumerable<KullanilanParca> parcalar,
+        IEnumerable<IsEmriHizmeti> hizmetler,
+        IsEmriDurumu gecisSonrasiDurum,
+        IsEmriSonucu? gecisSonrasiSonuc) =>
+        Toplam(
+            gecisSonrasiDurum,
+            gecisSonrasiSonuc,
+            isEmri.MuayeneUcretiAlinir,
+            isEmri.MuayeneUcreti,
+            parcalar.Sum(p => p.Tutar),
+            hizmetler.Sum(h => h.Ucret));
+
     /// <summary>O4: net ödenen = (Kapora + Nihai) − İade.</summary>
     public static decimal NetOdenen(decimal kaporaVeNihai, decimal iade) => kaporaVeNihai - iade;
 
