@@ -5,8 +5,10 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using WinForms = System.Windows.Forms.Application;
 using ServisTakip.Application.Kimlik;
+using ServisTakip.Application.Musteriler;
 using ServisTakip.Infrastructure;
 using ServisTakip.Infrastructure.Kimlik;
+using ServisTakip.Infrastructure.Musteriler;
 using ServisTakip.Infrastructure.Tohum;
 
 namespace ServisTakip.UI;
@@ -66,6 +68,8 @@ internal static class Program
         builder.Services.AddSingleton<IParolaOzetleyici, BCryptParolaOzetleyici>();
         builder.Services.AddSingleton<IKullaniciDeposu, EfKullaniciDeposu>();
         builder.Services.AddSingleton<GirisServisi>();
+        builder.Services.AddSingleton<IMusteriDeposu, EfMusteriDeposu>();
+        builder.Services.AddSingleton<MusteriServisi>();
         builder.Services.AddSingleton<VeriTohumlayici>();
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
