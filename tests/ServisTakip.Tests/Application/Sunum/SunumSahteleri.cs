@@ -141,21 +141,42 @@ internal sealed class BellekCihazDeposu : ICihazDeposu
     }
 }
 
-/// <summary>İş emri geçmişi için sahte sorgu deposu; yalnızca istenen müşterinin satırlarını döner.</summary>
+/// <summary>İş emri sorgu sahtesi: müşteri/durum/teknisyen filtresi ile sayfalamayı uygular (yeniden eskiye).</summary>
 internal sealed class SahteIsEmriSorguDeposu : IIsEmriSorguDeposu
 {
     public List<IsEmriListeHamSatiri> Satirlar { get; } = [];
     public IsEmriListeSorgusu? SonSorgu { get; private set; }
+    public int SorguSayisi { get; private set; }
+    public Func<IsEmriListeSorgusu, Task>? Oncesi { get; set; }
 
-    public Task<IsEmriHamSayfa> ListeleAsync(IsEmriListeSorgusu sorgu, CancellationToken ct = default)
+    public async Task<IsEmriHamSayfa> ListeleAsync(IsEmriListeSorgusu sorgu, CancellationToken ct = default)
     {
         SonSorgu = sorgu;
-        var secilen = Satirlar.Where(s => sorgu.MusteriId is null || s.MusteriId == sorgu.MusteriId).ToList();
-        return Task.FromResult(new IsEmriHamSayfa(secilen, secilen.Count));
+        SorguSayisi++;
+        if (Oncesi is not null)
+        {
+            await Oncesi(sorgu);
+        }
+
+        var secilen = Satirlar
+            .Where(s => sorgu.MusteriId is null || s.MusteriId == sorgu.MusteriId)
+            .Where(s => sorgu.Durumlar is null || sorgu.Durumlar.Contains(s.Durum))
+            .Where(s => sorgu.TeknisyenId is null || s.TeknisyenId == sorgu.TeknisyenId)
+            .Where(s => !sorgu.SadeceAtanmamis || s.TeknisyenId is null)
+            .OrderByDescending(s => s.Id)
+            .ToList();
+        return new IsEmriHamSayfa([.. secilen.Skip(sorgu.Atla).Take(sorgu.Al)], secilen.Count);
     }
 
-    public void SatirEkle(int musteriId, string no, IsEmriDurumu durum = IsEmriDurumu.Beklemede) =>
-        Satirlar.Add(new IsEmriListeHamSatiri(
+    public IsEmriListeHamSatiri SatirEkle(
+        int musteriId,
+        string no,
+        IsEmriDurumu durum = IsEmriDurumu.Beklemede,
+        int? teknisyenId = null,
+        string? teknisyenAd = null,
+        int cihazId = 1)
+    {
+        var satir = new IsEmriListeHamSatiri(
             Id: Satirlar.Count + 1,
             IsEmriNo: no,
             Durum: durum,
@@ -164,15 +185,58 @@ internal sealed class SahteIsEmriSorguDeposu : IIsEmriSorguDeposu
             TeslimTarihi: null,
             MusteriId: musteriId,
             MusteriAdSoyad: "x",
-            CihazId: 1,
+            CihazId: cihazId,
             CihazMarka: "Apple",
             CihazModel: "iPhone",
-            TeknisyenId: null,
-            TeknisyenAdSoyad: null,
+            TeknisyenId: teknisyenId,
+            TeknisyenAdSoyad: teknisyenAd,
             MuayeneUcretiAlinir: false,
             MuayeneUcreti: 0m,
             ParcaToplami: 0m,
             HizmetToplami: 0m,
             KaporaVeNihai: 0m,
-            Iade: 0m));
+            Iade: 0m);
+        Satirlar.Add(satir);
+        return satir;
+    }
+}
+
+/// <summary>İş emri deposu sahtesi: sıra numarası üretir, kayıtları bellekte tutar, garanti kalemlerini sözlükten verir.</summary>
+internal sealed class BellekIsEmriDeposu : IIsEmriDeposu
+{
+    private long _sira;
+    private int _sonId;
+
+    public List<IsEmri> Liste { get; } = [];
+    public Dictionary<int, List<GarantiKalemi>> Kalemler { get; } = [];
+    public Exception? EklemeHatasi { get; set; }
+    public Func<Task>? EklemeOncesi { get; set; }
+
+    public IsEmri Tohumla(IsEmri isEmri)
+    {
+        TestYardimcilari.IdAta(isEmri, ++_sonId);
+        Liste.Add(isEmri);
+        return isEmri;
+    }
+
+    public Task<IsEmri?> GetByIdAsync(int id, CancellationToken ct = default) => Task.FromResult(Liste.FirstOrDefault(i => i.Id == id));
+
+    public Task<IReadOnlyList<IsEmri>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<IsEmri>>([.. Liste]);
+
+    public async Task<IsEmri> AddAsync(IsEmri varlik, CancellationToken ct = default)
+    {
+        if (EklemeOncesi is not null)
+        {
+            await EklemeOncesi();
+        }
+
+        return EklemeHatasi is { } hata ? throw hata : Tohumla(varlik);
+    }
+
+    public Task UpdateAsync(IsEmri varlik, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task<long> SiradakiNumaraAsync(CancellationToken ct = default) => Task.FromResult(++_sira);
+
+    public Task<IReadOnlyList<GarantiKalemi>> GarantiKalemleriAsync(int isEmriId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<GarantiKalemi>>(Kalemler.GetValueOrDefault(isEmriId) ?? []);
 }

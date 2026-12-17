@@ -20,6 +20,17 @@ public sealed class KullaniciYonetimServisi(
         return await depo.ListAsync(ct);
     }
 
+    /// <summary>
+    /// Atama ve liste filtresi için aktif teknisyenler (I2, I4). Tüm kullanıcıları listeleyen <see cref="ListeleAsync"/>
+    /// yalnızca Yönetici'ye açıktır; Resepsiyon yalnızca teknisyen adlarını görür.
+    /// </summary>
+    public async Task<IReadOnlyList<Kullanici>> AktifTeknisyenlerAsync(Oturum yapan, CancellationToken ct = default)
+    {
+        YonetimYetkileri.ResepsiyonVeyaYonetici(yapan, "Teknisyen listesini görme");
+        var hepsi = await depo.ListAsync(ct);
+        return [.. hepsi.Where(k => k.Aktif && k.Rol == Rol.Teknisyen).OrderBy(k => k.AdSoyad, StringComparer.CurrentCulture)];
+    }
+
     public async Task<Kullanici> EkleAsync(
         string kullaniciAdi, string parola, string adSoyad, Rol rol, Oturum yapan, CancellationToken ct = default)
     {

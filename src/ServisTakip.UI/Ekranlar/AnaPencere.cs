@@ -90,13 +90,13 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
         }
     }
 
-    public void UyariGoster(string mesaj) => XtraMessageBox.Show(this, mesaj, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    public void UyariGoster(string mesaj) => Olay.Mesaj(this, mesaj, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
     public void OturumuKapat() => DialogResult = DialogResult.Retry;
 
     private void CikisOnayiIste()
     {
-        var cevap = XtraMessageBox.Show(this, "Oturumu kapatmak istiyor musunuz?", Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        var cevap = Olay.Mesaj(this, "Oturumu kapatmak istiyor musunuz?", Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (cevap == DialogResult.Yes)
         {
             _presenter.CikisIstendi();

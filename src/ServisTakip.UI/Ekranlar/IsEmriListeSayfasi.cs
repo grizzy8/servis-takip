@@ -1,0 +1,361 @@
+using System.ComponentModel;
+using DevExpress.Utils;
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
+using Serilog;
+using ServisTakip.Application.Cihazlar;
+using ServisTakip.Application.IsEmirleri;
+using ServisTakip.Application.Kimlik;
+using ServisTakip.Application.Musteriler;
+using ServisTakip.Application.Sunum;
+using ServisTakip.Application.Yonetim;
+using ServisTakip.Domain.Enums;
+
+namespace ServisTakip.UI.Ekranlar;
+
+/// <summary>
+/// İş emri listesi (I4): süzgeçler, arama, sayfalama ve "Yeni İş Emri". Yalnızca görünümdür; karar
+/// <see cref="IsEmriListePresenter"/>'dadır. Teknisyen rolünde teknisyen süzgeci ve yeni iş emri düğmesi gizlenir.
+/// </summary>
+public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
+{
+    private const int AramaGecikmesiMs = 300;
+
+    private sealed record Gosterimi(
+        int Id, string IsEmriNo, string Durum, string Acilis, string Musteri, string Cihaz, string Teknisyen,
+        string Toplam, string Bakiye, IsEmriDurumu DurumKodu);
+
+    private readonly IsEmriListePresenter _presenter;
+    private readonly IsEmriAcmaServisi _acma;
+    private readonly MusteriServisi _musteriler;
+    private readonly CihazServisi _cihazlar;
+    private readonly IsEmriSorguServisi _sorgu;
+    private readonly Oturum _oturum;
+
+    private readonly TextEdit _arama = new();
+    private readonly ComboBoxEdit _durum = new();
+    private readonly ComboBoxEdit _teknisyen = new();
+    private readonly LabelControl _teknisyenEtiketi = new() { Text = "Teknisyen" };
+    private readonly DateEdit _baslangic = new();
+    private readonly DateEdit _bitis = new();
+    private readonly SimpleButton _temizle = new() { Text = "Süzgeçleri temizle" };
+    private readonly SimpleButton _yenile = new() { Text = "Yenile" };
+    private readonly SimpleButton _yeni = new() { Text = "Yeni İş Emri", Visible = false };
+    private readonly SimpleButton _onceki = new() { Text = "‹ Önceki" };
+    private readonly SimpleButton _sonraki = new() { Text = "Sonraki ›" };
+    private readonly LabelControl _sayfaBilgisi = new() { Text = " " };
+    private readonly GridControl _grid = new() { Dock = DockStyle.Fill };
+    private readonly GridView _gorunum;
+    private readonly System.Windows.Forms.Timer _aramaZamanlayici = new() { Interval = AramaGecikmesiMs };
+    private readonly List<SimpleButton> _komutDugmeleri;
+
+    private IReadOnlyList<DurumSecenegi> _durumlar = [];
+    private IReadOnlyList<TeknisyenSecenegi> _teknisyenler = [];
+    private bool _guncelleniyor;
+
+    public IsEmriListeSayfasi(
+        IsEmriSorguServisi sorgu,
+        KullaniciYonetimServisi kullanicilar,
+        IsEmriAcmaServisi acma,
+        MusteriServisi musteriler,
+        CihazServisi cihazlar,
+        Oturum oturum)
+    {
+        _sorgu = sorgu ?? throw new ArgumentNullException(nameof(sorgu));
+        _acma = acma ?? throw new ArgumentNullException(nameof(acma));
+        _musteriler = musteriler ?? throw new ArgumentNullException(nameof(musteriler));
+        _cihazlar = cihazlar ?? throw new ArgumentNullException(nameof(cihazlar));
+        _oturum = oturum ?? throw new ArgumentNullException(nameof(oturum));
+        _presenter = new IsEmriListePresenter(this, sorgu, kullanicilar, oturum, hata => Log.Error(hata, "İş emri listesinde hata"));
+
+        Dock = DockStyle.Fill;
+        _gorunum = GridYardimcilari.Kur(
+            _grid,
+            ("IsEmriNo", "İş Emri No", 110), ("Durum", "Durum", 100), ("Acilis", "Açılış", 120), ("Musteri", "Müşteri", 160),
+            ("Cihaz", "Cihaz", 160), ("Teknisyen", "Teknisyen", 120), ("Toplam", "Toplam", 90), ("Bakiye", "Bakiye", 90));
+        _gorunum.OptionsCustomization.AllowSort = false; // metin olarak biçimli sütunlar yanıltıcı sıralanır; liste zaten yeniden eskiye
+
+        _komutDugmeleri = [_temizle, _yenile, _yeni, _onceki, _sonraki];
+        YerlesimiKur();
+        OlaylariBagla();
+        Load += (_, _) =>
+        {
+            Olay.OlcekleriUygula(this);
+            Olay.Calistir(() => _presenter.YukleAsync(), "İş emri listesi yükleme");
+        };
+    }
+
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public IsEmriFiltreSecimi Filtre
+    {
+        get
+        {
+            var durum = Secili(_durum, _durumlar) ?? new DurumSecenegi("Tüm durumlar", null);
+            var teknisyen = Secili(_teknisyen, _teknisyenler) ?? new TeknisyenSecenegi("Tüm teknisyenler", null, false);
+            var arama = string.IsNullOrWhiteSpace(_arama.Text) ? null : _arama.Text;
+            return new IsEmriFiltreSecimi(durum, teknisyen, Gun(_baslangic), Gun(_bitis), arama);
+        }
+    }
+
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool Mesgul
+    {
+        set
+        {
+            foreach (var dugme in _komutDugmeleri)
+            {
+                dugme.Enabled = !value;
+            }
+
+            UseWaitCursor = value;
+            if (!value)
+            {
+                SayfaDugmeleriniGuncelle();
+            }
+        }
+    }
+
+    private SayfaBilgisi _sayfa = new(1, 1, 0);
+
+    public void ArayuzuKur(IReadOnlyList<DurumSecenegi> durumlar, IReadOnlyList<TeknisyenSecenegi>? teknisyenler, bool yeniIsEmriGorunur)
+    {
+        _guncelleniyor = true;
+        try
+        {
+            _durumlar = durumlar;
+            _durum.Properties.Items.Clear();
+            _durum.Properties.Items.AddRange(durumlar.Select(d => d.Baslik).ToArray());
+            _durum.SelectedIndex = 0;
+
+            _teknisyenler = teknisyenler ?? [];
+            _teknisyen.Properties.Items.Clear();
+            _teknisyen.Properties.Items.AddRange(_teknisyenler.Select(t => t.Baslik).ToArray());
+            if (_teknisyenler.Count > 0)
+            {
+                _teknisyen.SelectedIndex = 0;
+            }
+
+            _teknisyen.Visible = teknisyenler is not null;
+            _teknisyenEtiketi.Visible = teknisyenler is not null;
+            _yeni.Visible = yeniIsEmriGorunur;
+        }
+        finally
+        {
+            _guncelleniyor = false;
+        }
+    }
+
+    public void SatirlariGoster(IReadOnlyList<IsEmriListeSatiri> satirlar, SayfaBilgisi sayfa, int? seciliId)
+    {
+        _sayfa = sayfa;
+        var gosterim = satirlar
+            .Select(s => new Gosterimi(
+                s.Id, s.IsEmriNo, Gosterim.DurumAdi(s.Durum), Gosterim.Tarih(s.AcilisTarihi), s.MusteriAdSoyad,
+                $"{s.CihazMarka} {s.CihazModel}", s.TeknisyenAdSoyad ?? "Atanmadı", Gosterim.Para(s.Toplam), Gosterim.Para(s.Bakiye), s.Durum))
+            .ToList();
+        _grid.DataSource = gosterim;
+
+        var handle = GridControl.InvalidRowHandle;
+        for (var i = 0; seciliId is not null && i < _gorunum.DataRowCount; i++)
+        {
+            if (_gorunum.GetRow(i) is Gosterimi g && g.Id == seciliId)
+            {
+                handle = i;
+                break;
+            }
+        }
+
+        _gorunum.FocusedRowHandle = handle;
+        _sayfaBilgisi.Text = sayfa.ToplamKayit == 0
+            ? "Kayıt yok"
+            : $"Sayfa {sayfa.Sayfa} / {sayfa.SayfaSayisi}  ·  {sayfa.ToplamKayit} iş emri";
+        SayfaDugmeleriniGuncelle();
+    }
+
+    public void FiltreleriSifirla()
+    {
+        _aramaZamanlayici.Stop();
+        _guncelleniyor = true;
+        try
+        {
+            _durum.SelectedIndex = 0;
+            if (_teknisyenler.Count > 0)
+            {
+                _teknisyen.SelectedIndex = 0;
+            }
+
+            _baslangic.EditValue = null;
+            _bitis.EditValue = null;
+            _arama.Text = string.Empty;
+        }
+        finally
+        {
+            _guncelleniyor = false;
+        }
+    }
+
+    public void HataGoster(string mesaj) =>
+        Olay.Mesaj(FindForm(), mesaj, "Servis Takip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+    public int? KabulFormunuAc()
+    {
+        using var form = new IsEmriKabulFormu(_acma, _musteriler, _cihazlar, _sorgu, _oturum);
+        return Olay.Modal(() => form.ShowDialog(FindForm())) == DialogResult.OK ? form.KaydedilenId : null;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _aramaZamanlayici.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private static T? Secili<T>(ComboBoxEdit kutu, IReadOnlyList<T> secenekler) where T : class =>
+        kutu.SelectedIndex >= 0 && kutu.SelectedIndex < secenekler.Count ? secenekler[kutu.SelectedIndex] : null;
+
+    private static DateOnly? Gun(DateEdit kutu) => kutu.EditValue is DateTime t ? DateOnly.FromDateTime(t) : null;
+
+    private void SayfaDugmeleriniGuncelle()
+    {
+        _onceki.Enabled = _sayfa.OncekiVar;
+        _sonraki.Enabled = _sayfa.SonrakiVar;
+    }
+
+    private void FiltreDegisti()
+    {
+        if (_guncelleniyor)
+        {
+            return;
+        }
+
+        Olay.Calistir(() => _presenter.FiltreDegistiAsync(), "İş emri süzgeci");
+    }
+
+    private void OlaylariBagla()
+    {
+        _aramaZamanlayici.Tick += (_, _) =>
+        {
+            _aramaZamanlayici.Stop();
+            FiltreDegisti();
+        };
+        _arama.EditValueChanged += (_, _) =>
+        {
+            if (!_guncelleniyor)
+            {
+                _aramaZamanlayici.Stop();
+                _aramaZamanlayici.Start();
+            }
+        };
+        _arama.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                _aramaZamanlayici.Stop();
+                FiltreDegisti();
+            }
+        };
+        _durum.SelectedIndexChanged += (_, _) => FiltreDegisti();
+        _teknisyen.SelectedIndexChanged += (_, _) => FiltreDegisti();
+        _baslangic.EditValueChanged += (_, _) => FiltreDegisti();
+        _bitis.EditValueChanged += (_, _) => FiltreDegisti();
+
+        _gorunum.RowStyle += (_, e) =>
+        {
+            if (e.RowHandle < 0 || _gorunum.GetRow(e.RowHandle) is not Gosterimi g)
+            {
+                return;
+            }
+
+            if (g.DurumKodu is IsEmriDurumu.TeslimEdildi or IsEmriDurumu.Iptal)
+            {
+                e.Appearance.ForeColor = Color.Gray;
+            }
+            else if (g.DurumKodu == IsEmriDurumu.Hazir)
+            {
+                e.Appearance.ForeColor = Color.SeaGreen;
+            }
+        };
+
+        _temizle.Click += (_, _) => Olay.Calistir(() => _presenter.FiltreleriTemizleAsync(), "Süzgeçleri temizleme");
+        _yenile.Click += (_, _) => Olay.Calistir(() => _presenter.YenileAsync(), "İş emri listesini yenileme");
+        _yeni.Click += (_, _) => Olay.Calistir(() => _presenter.YeniIsEmriAsync(), "Yeni iş emri");
+        _onceki.Click += (_, _) => Olay.Calistir(() => _presenter.OncekiSayfaAsync(), "Önceki sayfa");
+        _sonraki.Click += (_, _) => Olay.Calistir(() => _presenter.SonrakiSayfaAsync(), "Sonraki sayfa");
+    }
+
+    private void YerlesimiKur()
+    {
+        _arama.Properties.NullValuePrompt = "İş emri no, müşteri adı, IMEI ya da seri no ile ara...";
+        _arama.Properties.NullValuePromptShowForEmptyValue = true;
+        _arama.Properties.MaxLength = 100;
+        _durum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        _teknisyen.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        foreach (var tarih in new[] { _baslangic, _bitis })
+        {
+            tarih.Properties.AllowNullInput = DefaultBoolean.True;
+            tarih.Properties.NullValuePrompt = "gg.aa.yyyy";
+            tarih.Properties.NullValuePromptShowForEmptyValue = true;
+            tarih.EditValue = null; // varsayılan bugünün tarihi olmasın: süzgeç sessizce açık kalmasın
+        }
+
+        Controls.Add(_grid);
+        Controls.Add(AltSatiriKur());
+        Controls.Add(UstPaneliKur());
+    }
+
+    private Control UstPaneliKur()
+    {
+        var panel = new PanelControl
+        {
+            Dock = DockStyle.Top,
+            Height = 112,
+            Tag = new Boyut(Yukseklik: 112),
+            BorderStyle = BorderStyles.NoBorder,
+        };
+
+        _arama.Tag = new Boyut(520, 26, 8, 8);
+        _yeni.Tag = new Boyut(150, 34, 540, 4);
+        _yenile.Tag = new Boyut(90, 34, 698, 4);
+
+        var durumEtiketi = new LabelControl { Text = "Durum", Tag = new Boyut(X: 8, Y: 50) };
+        _durum.Tag = new Boyut(170, 26, 8, 70);
+        _teknisyenEtiketi.Tag = new Boyut(X: 190, Y: 50);
+        _teknisyen.Tag = new Boyut(170, 26, 190, 70);
+        var baslangicEtiketi = new LabelControl { Text = "Açılış tarihi (başlangıç)", Tag = new Boyut(X: 372, Y: 50) };
+        _baslangic.Tag = new Boyut(150, 26, 372, 70);
+        var bitisEtiketi = new LabelControl { Text = "Bitiş", Tag = new Boyut(X: 530, Y: 50) };
+        _bitis.Tag = new Boyut(150, 26, 530, 70);
+        _temizle.Tag = new Boyut(150, 30, 690, 68);
+
+        panel.Controls.AddRange(
+        [
+            _arama, _yeni, _yenile, durumEtiketi, _durum, _teknisyenEtiketi, _teknisyen,
+            baslangicEtiketi, _baslangic, bitisEtiketi, _bitis, _temizle,
+        ]);
+        return panel;
+    }
+
+    private Control AltSatiriKur()
+    {
+        var panel = new PanelControl
+        {
+            Dock = DockStyle.Bottom,
+            Height = 48,
+            Tag = new Boyut(Yukseklik: 48),
+            BorderStyle = BorderStyles.NoBorder,
+        };
+        _onceki.Tag = new Boyut(100, 32, 8, 8);
+        _sonraki.Tag = new Boyut(100, 32, 116, 8);
+        _sayfaBilgisi.Tag = new Boyut(X: 232, Y: 16);
+        panel.Controls.AddRange([_onceki, _sonraki, _sayfaBilgisi]);
+        return panel;
+    }
+}

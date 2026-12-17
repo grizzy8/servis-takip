@@ -130,7 +130,7 @@ public sealed class CihazFormu : XtraForm, ICihazFormGorunumu
     {
         var metin = "Aynı IMEI ya da seri numarasıyla kayıtlı başka cihaz var:\n\n" + string.Join("\n", mevcutKayitlar) +
                     "\n\nYine de kaydetmek istiyor musunuz?";
-        return XtraMessageBox.Show(this, metin, "Aynı cihaz", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+        return Olay.Mesaj(this, metin, "Aynı cihaz", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
     }
 
     public void KayitTamamlandi(int cihazId)

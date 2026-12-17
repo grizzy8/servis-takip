@@ -74,9 +74,9 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
             hata => Log.Error(hata, "Müşteriler sayfasında hata"));
 
         Dock = DockStyle.Fill;
-        _musteriGorunumu = GridKur(_musteriGrid, ("AdSoyad", "Ad Soyad", 200), ("Telefon", "Telefon", 130));
-        _cihazGorunumu = GridKur(_cihazGrid, ("Tur", "Tür", 80), ("Marka", "Marka", 110), ("Model", "Model", 140), ("Imei", "IMEI", 280), ("SeriNo", "Seri No", 130), ("Durum", "Durum", 70));
-        _isEmriGorunumu = GridKur(_isEmriGrid, ("IsEmriNo", "İş Emri No", 130), ("Durum", "Durum", 110), ("Acilis", "Açılış", 130), ("Cihaz", "Cihaz", 200), ("Toplam", "Toplam", 100), ("Bakiye", "Bakiye", 100));
+        _musteriGorunumu = GridYardimcilari.Kur(_musteriGrid, ("AdSoyad", "Ad Soyad", 200), ("Telefon", "Telefon", 130));
+        _cihazGorunumu = GridYardimcilari.Kur(_cihazGrid, ("Tur", "Tür", 80), ("Marka", "Marka", 110), ("Model", "Model", 140), ("Imei", "IMEI", 280), ("SeriNo", "Seri No", 130), ("Durum", "Durum", 70));
+        _isEmriGorunumu = GridYardimcilari.Kur(_isEmriGrid, ("IsEmriNo", "İş Emri No", 130), ("Durum", "Durum", 110), ("Acilis", "Açılış", 130), ("Cihaz", "Cihaz", 200), ("Toplam", "Toplam", 100), ("Bakiye", "Bakiye", 100));
         _isEmriGorunumu.OptionsCustomization.AllowSort = false; // metin olarak biçimli sütunlar yanıltıcı sıralanır; liste zaten yeniden eskiye
 
         _komutDugmeleri = [_yeniMusteri, _duzenle, _durum, _yeniCihaz, _cihazDuzenle, _cihazDurum];
@@ -187,21 +187,21 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
     }
 
     public void HataGoster(string mesaj) =>
-        XtraMessageBox.Show(FindForm(), mesaj, "Servis Takip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        Olay.Mesaj(FindForm(), mesaj, "Servis Takip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
     public bool OnayIste(string soru) =>
-        XtraMessageBox.Show(FindForm(), soru, "Servis Takip", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        Olay.Mesaj(FindForm(), soru, "Servis Takip", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
 
     public int? MusteriFormunuAc(int? musteriId)
     {
         using var form = new MusteriFormu(_musteriServisi, musteriId);
-        return form.ShowDialog(FindForm()) == DialogResult.OK ? form.KaydedilenId : null;
+        return Olay.Modal(() => form.ShowDialog(FindForm())) == DialogResult.OK ? form.KaydedilenId : null;
     }
 
     public int? CihazFormunuAc(int musteriId, int? cihazId)
     {
         using var form = new CihazFormu(_cihazServisi, musteriId, cihazId);
-        return form.ShowDialog(FindForm()) == DialogResult.OK ? form.KaydedilenId : null;
+        return Olay.Modal(() => form.ShowDialog(FindForm())) == DialogResult.OK ? form.KaydedilenId : null;
     }
 
     protected override void Dispose(bool disposing)
@@ -212,25 +212,6 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
         }
 
         base.Dispose(disposing);
-    }
-
-    private static GridView GridKur(GridControl grid, params (string Alan, string Baslik, int Genislik)[] kolonlar)
-    {
-        var gorunum = new GridView(grid);
-        grid.MainView = gorunum;
-        gorunum.OptionsBehavior.Editable = false;
-        gorunum.OptionsView.ShowGroupPanel = false;
-        gorunum.OptionsView.ShowIndicator = false;
-        gorunum.OptionsView.ColumnAutoWidth = true;
-        gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
-        gorunum.OptionsCustomization.AllowGroup = false;
-        foreach (var (alan, baslik, genislik) in kolonlar)
-        {
-            // ColumnAutoWidth açıkken genişlikler oran olarak dağıtılır.
-            gorunum.Columns.AddVisible(alan, baslik).Width = genislik;
-        }
-
-        return gorunum;
     }
 
     private void OlaylariBagla()

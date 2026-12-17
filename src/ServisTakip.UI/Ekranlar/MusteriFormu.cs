@@ -95,7 +95,7 @@ public sealed class MusteriFormu : XtraForm, IMusteriFormGorunumu
     {
         var metin = "Bu telefon numarasıyla kayıtlı başka müşteri var:\n\n" + string.Join("\n", mevcutKayitlar) +
                     "\n\nYine de kaydetmek istiyor musunuz?";
-        return XtraMessageBox.Show(this, metin, "Aynı telefon", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+        return Olay.Mesaj(this, metin, "Aynı telefon", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
     }
 
     public void KayitTamamlandi(int musteriId)

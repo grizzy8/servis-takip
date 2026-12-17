@@ -47,6 +47,26 @@ internal static class Olay
         }
     }
 
+    /// <summary>
+    /// Modal bir pencere ya da mesaj kutusu gösterir ve kapanınca arayüz bağlamını yeniden kurar. Presenter'lar
+    /// <c>await</c>'ten önce görünümden modal bir şey isteyebilir (onay, form); bundan sonraki <c>await</c> devamı
+    /// doğru iş parçacığına dönsün diye görünümlerdeki her modal çağrı buradan geçmelidir.
+    /// </summary>
+    public static T Modal<T>(Func<T> goster)
+    {
+        try
+        {
+            return goster();
+        }
+        finally
+        {
+            ArayuzBaglaminiGarantiEt();
+        }
+    }
+
+    public static DialogResult Mesaj(IWin32Window? sahip, string metin, string baslik, MessageBoxButtons dugmeler, MessageBoxIcon simge) =>
+        Modal(() => XtraMessageBox.Show(sahip, metin, baslik, dugmeler, simge));
+
     public static async void Calistir(Func<Task> islem, string baglam)
     {
         ArayuzBaglaminiGarantiEt();

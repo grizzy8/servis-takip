@@ -1,3 +1,4 @@
+using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Sunum;
 using ServisTakip.Domain.Enums;
 
@@ -60,4 +61,36 @@ public class GosterimTests
 
     [Fact]
     public void Tarih_nullShowsDash() => Assert.Equal("-", Gosterim.Tarih(null));
+
+    [Fact]
+    public void GarantiMetni_notShown_explainsThereIsNoWarrantyInfo()
+    {
+        var metin = Gosterim.GarantiMetni(GarantiBilgisi.Gosterilmez);
+
+        Assert.Contains("garanti bilgisi yok", metin);
+    }
+
+    [Fact]
+    public void GarantiMetni_inCoverage_listsItemsWithEndDatesAndMarksOutOfWarranty()
+    {
+        var bilgi = new GarantiBilgisi(true, true,
+        [
+            new GarantiSatiri("Ekran", new DateTime(2026, 12, 20, 21, 30, 0, DateTimeKind.Utc)),
+            new GarantiSatiri("İşçilik", null),
+        ]);
+
+        var satirlar = Gosterim.GarantiMetni(bilgi).Split('\n');
+
+        Assert.Equal("Garanti kapsamında", satirlar[0]);
+        Assert.Equal("Ekran: 21.12.2026 tarihine kadar", satirlar[1]); // 20 Aralık 21:30 UTC = 21 Aralık TR
+        Assert.Equal("İşçilik: garanti dışı", satirlar[2]);
+    }
+
+    [Fact]
+    public void GarantiMetni_expired_saysWarrantyHasEnded()
+    {
+        var bilgi = new GarantiBilgisi(true, false, [new GarantiSatiri("Ekran", new DateTime(2026, 1, 5, 9, 0, 0, DateTimeKind.Utc))]);
+
+        Assert.StartsWith("Garanti süresi dolmuş", Gosterim.GarantiMetni(bilgi));
+    }
 }

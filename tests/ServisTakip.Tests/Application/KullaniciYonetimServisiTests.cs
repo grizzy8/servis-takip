@@ -179,4 +179,28 @@ public class KullaniciYonetimServisiTests
 
         Assert.Contains("bulunamadı", hata.Message);
     }
+
+    [Theory]
+    [InlineData(Rol.Resepsiyon)]
+    [InlineData(Rol.Yonetici)]
+    public async Task AktifTeknisyenler_receptionOrManager_getsOnlyActiveTechnicians(Rol rol)
+    {
+        var o = new Ortam();
+        var ali = o.Depo.Tohumla("ali", Rol.Teknisyen);
+        o.Depo.Tohumla("pasif.tek", Rol.Teknisyen, aktif: false);
+        o.Depo.Tohumla("resp", Rol.Resepsiyon);
+
+        var liste = await o.Servis.AktifTeknisyenlerAsync(new Oturum(50, "x", "X", rol));
+
+        Assert.Equal([ali.Id], liste.Select(k => k.Id));
+    }
+
+    [Fact]
+    public async Task AktifTeknisyenler_technician_isRefused()
+    {
+        var o = new Ortam();
+
+        await Assert.ThrowsAsync<DomainKuraliException>(
+            () => o.Servis.AktifTeknisyenlerAsync(new Oturum(7, "tek", "T", Rol.Teknisyen)));
+    }
 }

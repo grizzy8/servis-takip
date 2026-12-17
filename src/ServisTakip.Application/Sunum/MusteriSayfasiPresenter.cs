@@ -192,7 +192,7 @@ public sealed class MusteriSayfasiPresenter(
 
             _kart = new MusteriKarti(
                 musteri.Id, musteri.AdSoyad, musteri.Telefon, musteri.Eposta, musteri.Not, musteri.Aktif,
-                [.. cihazlar1.Select(CihazSatiriOlustur)],
+                [.. cihazlar1.Select(Gosterim.CihazSatiri)],
                 gecmis.Satirlar);
             gorunum.KartiGoster(_kart);
         }
@@ -234,13 +234,5 @@ public sealed class MusteriSayfasiPresenter(
             _mesgul = false;
             gorunum.Mesgul = false;
         }
-    }
-
-    private static CihazSatiri CihazSatiriOlustur(Cihaz c)
-    {
-        var imei = c is Telefon t
-            ? string.Join(" / ", new[] { t.Imei1, t.Imei2 }.Where(i => i is not null))
-            : null;
-        return new CihazSatiri(c.Id, c.Tur, c.Marka, c.Model, string.IsNullOrEmpty(imei) ? null : imei, c.SeriNo, c.Aktif);
     }
 }
