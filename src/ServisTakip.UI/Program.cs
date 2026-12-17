@@ -12,6 +12,7 @@ using ServisTakip.Application.Musteriler;
 using ServisTakip.Application.Yonetim;
 using ServisTakip.Domain.Varliklar;
 using ServisTakip.Infrastructure;
+using ServisTakip.Infrastructure.Ai;
 using ServisTakip.Infrastructure.Cihazlar;
 using ServisTakip.Infrastructure.IsEmirleri;
 using ServisTakip.Infrastructure.Kimlik;
@@ -106,6 +107,11 @@ internal static class Program
 
         builder.Services.AddServisTakipVeriErisimi(builder.Configuration[ServiceCollectionExtensions.BaglantiAnahtari]);
         builder.Services.AddServisTakipServisleri();
+
+        // AI anahtarı da User Secrets'ta; yoksa AI kapalı kalır ve uygulama normal çalışır (A5).
+        builder.Services.AddGeminiAi(
+            builder.Configuration[GeminiSecenekleri.AnahtarYapilandirmaAdi],
+            builder.Configuration[GeminiSecenekleri.ModelYapilandirmaAdi]);
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
             builder.Configuration[TohumSecenekleri.ParolaAnahtari]));

@@ -4,6 +4,7 @@ using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Yonetim;
 using ServisTakip.Infrastructure;
+using ServisTakip.Infrastructure.Ai;
 using ServisTakip.Infrastructure.Tohum;
 
 namespace ServisTakip.Tests.Persistence;
@@ -60,6 +61,45 @@ public class ServisKayitTests
         using var provider = ProviderKur();
 
         Assert.False(provider.GetRequiredService<IAiService>().Etkin);
+    }
+
+    [Theory]
+    [InlineData(true)] // Gemini kaydı, servis kayıtlarından önce
+    [InlineData(false)] // sonra
+    public void AddGeminiAi_withKey_replacesDisabledProviderInEitherOrder(bool once)
+    {
+        var services = new ServiceCollection().AddLogging().AddServisTakipVeriErisimi("Host=localhost;Database=x;Username=x;Password=x");
+        if (once)
+        {
+            services.AddGeminiAi("anahtar", "model-x");
+            services.AddServisTakipServisleri();
+        }
+        else
+        {
+            services.AddServisTakipServisleri();
+            services.AddGeminiAi("anahtar", "model-x");
+        }
+
+        using var provider = services.AddSingleton(new TohumSecenekleri(null, null))
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        var ai = provider.GetRequiredService<IAiService>();
+
+        Assert.IsType<GeminiAiService>(ai);
+        Assert.True(ai.Etkin);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void AddGeminiAi_withoutKey_keepsAiDisabled(string? anahtar)
+    {
+        var services = new ServiceCollection().AddLogging().AddServisTakipVeriErisimi("Host=localhost;Database=x;Username=x;Password=x")
+            .AddServisTakipServisleri().AddGeminiAi(anahtar);
+
+        using var provider = services.AddSingleton(new TohumSecenekleri(null, null)).BuildServiceProvider();
+
+        Assert.IsType<KapaliAiService>(provider.GetRequiredService<IAiService>());
     }
 
     [Fact]
