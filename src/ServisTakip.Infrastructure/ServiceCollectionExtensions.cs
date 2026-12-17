@@ -7,6 +7,7 @@ using ServisTakip.Application.Depolar;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Musteriler;
+using ServisTakip.Application.Raporlar;
 using ServisTakip.Application.Yonetim;
 using ServisTakip.Domain.Varliklar;
 using ServisTakip.Infrastructure.Cihazlar;
@@ -15,6 +16,7 @@ using ServisTakip.Infrastructure.IsEmirleri;
 using ServisTakip.Infrastructure.Kimlik;
 using ServisTakip.Infrastructure.Musteriler;
 using ServisTakip.Infrastructure.Persistence;
+using ServisTakip.Infrastructure.Raporlar;
 using ServisTakip.Infrastructure.Tohum;
 using ServisTakip.Infrastructure.Yonetim;
 
@@ -67,6 +69,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<OdemeServisi>();
         services.AddSingleton<IIsEmriSorguDeposu, EfIsEmriSorguDeposu>();
         services.AddSingleton<IsEmriSorguServisi>();
+        services.AddSingleton<IRaporDeposu, EfRaporDeposu>();
+        services.AddSingleton<RaporServisi>();
         services.AddSingleton<IAcikIsEmriSorgusu, EfAcikIsEmriSorgusu>();
         services.AddSingleton<IKullaniciYonetimDeposu, EfKullaniciYonetimDeposu>();
         services.AddSingleton<IParcaDeposu, EfParcaDeposu>();

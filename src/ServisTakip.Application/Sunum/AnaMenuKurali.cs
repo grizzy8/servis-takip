@@ -13,6 +13,7 @@ public static class AnaMenuKurali
     public const string Parcalar = "parcalar";
     public const string Hizmetler = "hizmetler";
     public const string Kullanicilar = "kullanicilar";
+    public const string Raporlar = "raporlar";
 
     public static IReadOnlyList<MenuOgesi> Ogeler(Rol rol) => rol switch
     {
@@ -32,6 +33,7 @@ public static class AnaMenuKurali
             new(Parcalar, "Parça ve Stok"),
             new(Hizmetler, "Hizmet Kalemleri"),
             new(Kullanicilar, "Kullanıcılar"),
+            new(Raporlar, "Raporlar"),
         ],
         _ => [],
     };

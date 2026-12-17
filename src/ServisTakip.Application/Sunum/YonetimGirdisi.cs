@@ -19,14 +19,18 @@ public enum AlanTuru
 /// <param name="Secenekler">Yalnızca <see cref="AlanTuru.Secim"/> için.</param>
 public sealed record AlanTanimi(string Etiket, AlanTuru Tur, object? Baslangic = null, IReadOnlyList<string>? Secenekler = null);
 
-/// <summary>Yönetim sayfalarının ortak sözleşmesi: tek bir genel girdi penceresi ve onay/hata iletileri.</summary>
-public interface IYonetimGorunumu
+/// <summary>Yönetim türü sayfaların en küçük ortak sözleşmesi: meşgul göstergesi ve hata iletisi.</summary>
+public interface IHataGosteren
 {
-    bool PasifleriGoster { get; }
-
     bool Mesgul { set; }
 
     void HataGoster(string mesaj);
+}
+
+/// <summary>Yönetim sayfalarının ortak sözleşmesi: tek bir genel girdi penceresi ve onay/hata iletileri.</summary>
+public interface IYonetimGorunumu : IHataGosteren
+{
+    bool PasifleriGoster { get; }
 
     bool OnayIste(string soru);
 

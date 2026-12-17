@@ -4,7 +4,7 @@ namespace ServisTakip.Application.Sunum;
 /// Yönetim sayfası presenter'larının ortak iskeleti: yazma komutları aynı anda tek tek çalışır (çift tıklama koruması)
 /// ve hata yolu <see cref="SunumHatasi"/>'dır. Listeler "son istek kazanır" kuralıyla yüklenir.
 /// </summary>
-public abstract class YonetimPresenterTaban(IYonetimGorunumu gorunum, Action<Exception>? gunluk)
+public abstract class YonetimPresenterTaban(IHataGosteren gorunum, Action<Exception>? gunluk)
 {
     private int _yukleSurumu;
     private bool _mesgul;

@@ -41,7 +41,7 @@ public class AnaPencerePresenterTests
     [Theory]
     [InlineData(Rol.Resepsiyon, new[] { "musteriler", "isemirleri" })]
     [InlineData(Rol.Teknisyen, new[] { "isemirleri" })]
-    [InlineData(Rol.Yonetici, new[] { "musteriler", "isemirleri", "parcalar", "hizmetler", "kullanicilar" })]
+    [InlineData(Rol.Yonetici, new[] { "musteriler", "isemirleri", "parcalar", "hizmetler", "kullanicilar", "raporlar" })]
     public void Menu_isRoleSpecific(Rol rol, string[] beklenenKodlar)
     {
         var kodlar = AnaMenuKurali.Ogeler(rol).Select(o => o.Kod).ToArray();

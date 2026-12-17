@@ -3,6 +3,7 @@ using ServisTakip.Application.Ai;
 using ServisTakip.Application.Cihazlar;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Musteriler;
+using ServisTakip.Application.Raporlar;
 using ServisTakip.Application.Yonetim;
 
 namespace ServisTakip.UI.Ekranlar;
@@ -34,5 +35,6 @@ internal static class SayfaKayitlari
                 oturum))
             .Kaydet("parcalar", oturum => new ParcaSayfasi(servisler.GetRequiredService<KatalogServisi>(), oturum))
             .Kaydet("hizmetler", oturum => new HizmetSayfasi(servisler.GetRequiredService<KatalogServisi>(), oturum))
-            .Kaydet("kullanicilar", oturum => new KullaniciSayfasi(servisler.GetRequiredService<KullaniciYonetimServisi>(), oturum));
+            .Kaydet("kullanicilar", oturum => new KullaniciSayfasi(servisler.GetRequiredService<KullaniciYonetimServisi>(), oturum))
+            .Kaydet("raporlar", oturum => new RaporSayfasi(servisler.GetRequiredService<RaporServisi>(), oturum));
 }
