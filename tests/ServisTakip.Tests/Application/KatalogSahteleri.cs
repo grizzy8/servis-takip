@@ -12,9 +12,9 @@ internal sealed class SahteParcaKatalogu : IParcaDeposu
     public List<Parca> Liste { get; } = [];
     private int _id;
 
-    public Parca Tohumla(string ad, decimal fiyat, int stok, int garantiGun = 90, bool aktif = true)
+    public Parca Tohumla(string ad, decimal fiyat, int stok, int garantiGun = 90, bool aktif = true, string tur = "Tür", int kritikEsik = 1)
     {
-        var p = new Parca(ad, "Tür", fiyat, 1, garantiGun);
+        var p = new Parca(ad, tur, fiyat, kritikEsik, garantiGun);
         IdAta(p, ++_id);
         if (stok > 0) { p.StokGirisiYap(stok, 1, DateTime.UtcNow); }
         if (!aktif) { p.Pasiflestir(); }
@@ -24,10 +24,23 @@ internal sealed class SahteParcaKatalogu : IParcaDeposu
 
     public Task<Parca?> GetByIdAsync(int id, CancellationToken ct = default) => Task.FromResult(Liste.SingleOrDefault(p => p.Id == id));
     public Task<IReadOnlyList<Parca>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Parca>>([.. Liste]);
-    public Task<Parca> AddAsync(Parca varlik, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<Parca> AddAsync(Parca varlik, CancellationToken ct = default)
+    {
+        IdAta(varlik, ++_id);
+        Liste.Add(varlik);
+        return Task.FromResult(varlik);
+    }
+
     public Task UpdateAsync(Parca varlik, CancellationToken ct = default) => Task.CompletedTask;
-    public Task<StokHareketi> StokIslemiAsync(int parcaId, Func<Parca, StokHareketi> islem, CancellationToken ct = default) => throw new NotSupportedException();
-    public Task<IReadOnlyList<Parca>> KritikStoktakilerAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<StokHareketi> StokIslemiAsync(int parcaId, Func<Parca, StokHareketi> islem, CancellationToken ct = default)
+    {
+        var parca = Liste.SingleOrDefault(p => p.Id == parcaId) ?? throw new DomainKuraliException("Parça bulunamadı.");
+        return Task.FromResult(islem(parca));
+    }
+
+    public Task<IReadOnlyList<Parca>> KritikStoktakilerAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Parca>>([.. Liste.Where(p => p.Aktif && p.KritikStoktaMi)]);
 }
 
 internal sealed class SahteHizmetKatalogu : IRepository<HizmetKalemi>
@@ -46,7 +59,13 @@ internal sealed class SahteHizmetKatalogu : IRepository<HizmetKalemi>
 
     public Task<HizmetKalemi?> GetByIdAsync(int id, CancellationToken ct = default) => Task.FromResult(Liste.SingleOrDefault(h => h.Id == id));
     public Task<IReadOnlyList<HizmetKalemi>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<HizmetKalemi>>([.. Liste]);
-    public Task<HizmetKalemi> AddAsync(HizmetKalemi varlik, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<HizmetKalemi> AddAsync(HizmetKalemi varlik, CancellationToken ct = default)
+    {
+        IdAta(varlik, ++_id);
+        Liste.Add(varlik);
+        return Task.FromResult(varlik);
+    }
+
     public Task UpdateAsync(HizmetKalemi varlik, CancellationToken ct = default) => Task.CompletedTask;
 }
 

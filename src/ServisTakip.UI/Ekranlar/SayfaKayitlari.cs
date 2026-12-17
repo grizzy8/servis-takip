@@ -31,5 +31,8 @@ internal static class SayfaKayitlari
                 servisler.GetRequiredService<IsEmriAcmaServisi>(),
                 servisler.GetRequiredService<MusteriServisi>(),
                 servisler.GetRequiredService<CihazServisi>(),
-                oturum));
+                oturum))
+            .Kaydet("parcalar", oturum => new ParcaSayfasi(servisler.GetRequiredService<KatalogServisi>(), oturum))
+            .Kaydet("hizmetler", oturum => new HizmetSayfasi(servisler.GetRequiredService<KatalogServisi>(), oturum))
+            .Kaydet("kullanicilar", oturum => new KullaniciSayfasi(servisler.GetRequiredService<KullaniciYonetimServisi>(), oturum));
 }

@@ -44,6 +44,14 @@ public static class Gosterim
             : $"Onaylı kategori: {kategori.Ad} · Tahmini süre: {kategori.TahminiSureSaat} saat · Olası parça türleri: "
               + (kategori.ParcaTurleri.Count == 0 ? "-" : string.Join(", ", kategori.ParcaTurleri));
 
+    public static string RolAdi(Rol rol) => rol switch
+    {
+        Rol.Resepsiyon => "Resepsiyon",
+        Rol.Teknisyen => "Teknisyen",
+        Rol.Yonetici => "Yönetici",
+        _ => rol.ToString(),
+    };
+
     public static string OdemeTuruAdi(OdemeTuru tur) => tur switch
     {
         OdemeTuru.Kapora => "Kapora",

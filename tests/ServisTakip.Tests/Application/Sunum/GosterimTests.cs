@@ -21,6 +21,13 @@ public class GosterimTests
         Assert.Equal(beklenen, Gosterim.DurumAdi(durum));
 
     [Theory]
+    [InlineData(Rol.Resepsiyon, "Resepsiyon")]
+    [InlineData(Rol.Teknisyen, "Teknisyen")]
+    [InlineData(Rol.Yonetici, "Yönetici")]
+    public void RolAdi_usesTurkishNames(Rol rol, string beklenen) =>
+        Assert.Equal(beklenen, Gosterim.RolAdi(rol));
+
+    [Theory]
     [InlineData(OdemeTuru.Kapora, "Kapora")]
     [InlineData(OdemeTuru.Nihai, "Nihai ödeme")]
     [InlineData(OdemeTuru.Iade, "İade")]

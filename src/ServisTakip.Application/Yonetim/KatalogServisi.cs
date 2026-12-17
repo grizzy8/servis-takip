@@ -10,9 +10,37 @@ namespace ServisTakip.Application.Yonetim;
 /// güncellemesiyle değişmez, yalnızca stok hareketiyle (P1). Pasifleştirme açık iş emri aramaz: mevcut satırlar
 /// anlık kayıttır (B3), pasif kalem yalnızca yeni seçimlerden düşer (B1).
 /// </summary>
-public sealed class KatalogServisi(IParcaDeposu parcalar, IRepository<HizmetKalemi> hizmetler, TimeProvider zaman)
+public sealed class KatalogServisi(
+    IParcaDeposu parcalar, IRepository<HizmetKalemi> hizmetler, IRepository<KategoriParcaEslemesi> eslemeler, TimeProvider zaman)
 {
     private const string Islem = "Parça ve hizmet kataloğu yönetimi";
+
+    /// <summary>Yönetim ekranı için tüm parçalar (pasifler dahil), ada göre.</summary>
+    public async Task<IReadOnlyList<Parca>> ParcalariListeleAsync(Oturum yapan, CancellationToken ct = default)
+    {
+        YonetimYetkileri.YoneticiOlmali(yapan, Islem);
+        return [.. (await parcalar.ListAsync(ct)).OrderBy(p => p.Ad, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>Yönetim ekranı için tüm hizmet kalemleri (pasifler dahil), ada göre.</summary>
+    public async Task<IReadOnlyList<HizmetKalemi>> HizmetleriListeleAsync(Oturum yapan, CancellationToken ct = default)
+    {
+        YonetimYetkileri.YoneticiOlmali(yapan, Islem);
+        return [.. (await hizmetler.ListAsync(ct)).OrderBy(h => h.Ad, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Parça kartında seçilebilecek mevcut türler (P1: tür serbest yazılmaz): kategori eşlemelerindeki ve mevcut parçalardaki
+    /// türlerin birleşimi, büyük/küçük harf farkı aynı tür sayılır.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ParcaTurleriAsync(Oturum yapan, CancellationToken ct = default)
+    {
+        YonetimYetkileri.YoneticiOlmali(yapan, Islem);
+        var turler = (await eslemeler.ListAsync(ct)).Select(e => e.ParcaTuru)
+            .Concat((await parcalar.ListAsync(ct)).Select(p => p.ParcaTuru));
+
+        return [.. turler.GroupBy(t => t, StringComparer.CurrentCultureIgnoreCase).Select(g => g.First()).Order(StringComparer.CurrentCultureIgnoreCase)];
+    }
 
     public async Task<Parca> ParcaEkleAsync(
         string ad, string parcaTuru, decimal birimFiyat, int kritikStokEsigi, int varsayilanGarantiGun,

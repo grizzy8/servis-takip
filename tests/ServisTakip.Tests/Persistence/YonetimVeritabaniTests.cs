@@ -132,7 +132,7 @@ public class YonetimVeritabaniTests(PostgresFixture db)
             Odeme = new OdemeServisi(calistirici, zaman),
             Kullanicilar = new KullaniciYonetimServisi(new EfKullaniciYonetimDeposu(fabrika), new EfAcikIsEmriSorgusu(fabrika), new SahteOzetleyiciDb()),
             Kayitlar = new KayitDurumServisi(musteriDeposu, cihazDeposu, new EfAcikIsEmriSorgusu(fabrika)),
-            Katalog = new KatalogServisi(new EfParcaDeposu(fabrika), new EfRepository<HizmetKalemi>(fabrika), zaman),
+            Katalog = new KatalogServisi(new EfParcaDeposu(fabrika), new EfRepository<HizmetKalemi>(fabrika), new EfRepository<KategoriParcaEslemesi>(fabrika), zaman),
             MusteriId = musteri.Id,
             Islem = new IsEmriIslemServisi(calistirici, new EfKullaniciDeposu(fabrika), zaman),
             Acma = new IsEmriAcmaServisi(new EfIsEmriDeposu(fabrika), cihazDeposu, musteriDeposu, zaman),

@@ -59,11 +59,65 @@ public class KatalogServisiTests
         public Task UpdateAsync(HizmetKalemi varlik, CancellationToken ct = default) => Task.CompletedTask;
     }
 
+    private static readonly SahteKategoriParcaEslemeleri Eslemeler = new();
+
     private static (KatalogServisi Servis, ParcaDeposu Parcalar, HizmetDeposu Hizmetler) Kur()
     {
         var p = new ParcaDeposu();
         var h = new HizmetDeposu();
-        return (new KatalogServisi(p, h, new SabitZaman(Simdi)), p, h);
+        Eslemeler.Liste.Clear();
+        return (new KatalogServisi(p, h, Eslemeler, new SabitZaman(Simdi)), p, h);
+    }
+
+    [Fact]
+    public async Task ParcalariListele_manager_getsAllPartsIncludingPassiveOrderedByName()
+    {
+        var (servis, _, _) = Kur();
+        await servis.ParcaEkleAsync("Pil", "Batarya", 300m, 2, 60, Yonetici);
+        var eski = await servis.ParcaEkleAsync("Ekran", "Ekran", 1000m, 2, 90, Yonetici);
+        await servis.ParcaPasiflestirAsync(eski.Id, Yonetici);
+
+        var liste = await servis.ParcalariListeleAsync(Yonetici);
+
+        Assert.Equal([("Ekran", false), ("Pil", true)], liste.Select(p => (p.Ad, p.Aktif)));
+    }
+
+    [Fact]
+    public async Task HizmetleriListele_manager_getsAllServicesIncludingPassiveOrderedByName()
+    {
+        var (servis, _, _) = Kur();
+        await servis.HizmetEkleAsync("Temizlik", 100m, 0, Yonetici);
+        var eski = await servis.HizmetEkleAsync("Anakart onarımı", 800m, 90, Yonetici);
+        await servis.HizmetPasiflestirAsync(eski.Id, Yonetici);
+
+        var liste = await servis.HizmetleriListeleAsync(Yonetici);
+
+        Assert.Equal([("Anakart onarımı", false), ("Temizlik", true)], liste.Select(h => (h.Ad, h.Aktif)));
+    }
+
+    [Fact]
+    public async Task ParcaTurleri_unionOfCategoryMappingsAndExistingPartTypes_distinctAndSorted()
+    {
+        var (servis, _, _) = Kur();
+        Eslemeler.Tohumla(1, "Ekran");
+        Eslemeler.Tohumla(2, "Batarya");
+        Eslemeler.Tohumla(3, "ekran"); // büyük/küçük harf farkı aynı tür sayılır
+        await servis.ParcaEkleAsync("Kasa", "Kasa", 50m, 1, 0, Yonetici);
+        await servis.ParcaEkleAsync("Ekran paneli", "Ekran", 1000m, 1, 90, Yonetici);
+
+        var turler = await servis.ParcaTurleriAsync(Yonetici);
+
+        Assert.Equal(["Batarya", "Ekran", "Kasa"], turler);
+    }
+
+    [Fact]
+    public async Task Listeleme_nonManager_isRefused()
+    {
+        var (servis, _, _) = Kur();
+
+        await Assert.ThrowsAsync<DomainKuraliException>(() => servis.ParcalariListeleAsync(Resepsiyon));
+        await Assert.ThrowsAsync<DomainKuraliException>(() => servis.HizmetleriListeleAsync(Resepsiyon));
+        await Assert.ThrowsAsync<DomainKuraliException>(() => servis.ParcaTurleriAsync(Resepsiyon));
     }
 
     [Fact]
