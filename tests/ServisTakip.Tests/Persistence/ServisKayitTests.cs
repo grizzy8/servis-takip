@@ -45,6 +45,7 @@ public class ServisKayitTests
     [InlineData(typeof(KullaniciYonetimServisi))]
     [InlineData(typeof(KayitDurumServisi))]
     [InlineData(typeof(KatalogServisi))]
+    [InlineData(typeof(KalemSecenekleriServisi))]
     [InlineData(typeof(VeriTohumlayici))]
     [InlineData(typeof(ArizaSiniflandirmaServisi))]
     [InlineData(typeof(AiOneriServisi))]

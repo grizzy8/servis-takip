@@ -33,6 +33,10 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     private readonly CihazServisi _cihazlar;
     private readonly IsEmriSorguServisi _sorgu;
     private readonly IsEmriIslemServisi _islem;
+    private readonly ParcaKullanimServisi _parcaIslem;
+    private readonly HizmetKullanimServisi _hizmetIslem;
+    private readonly OdemeServisi _odeme;
+    private readonly KalemSecenekleriServisi _secenekler;
     private readonly KullaniciYonetimServisi _kullanicilar;
     private readonly Oturum _oturum;
 
@@ -60,6 +64,10 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     public IsEmriListeSayfasi(
         IsEmriSorguServisi sorgu,
         IsEmriIslemServisi islem,
+        ParcaKullanimServisi parcaIslem,
+        HizmetKullanimServisi hizmetIslem,
+        OdemeServisi odeme,
+        KalemSecenekleriServisi secenekler,
         KullaniciYonetimServisi kullanicilar,
         IsEmriAcmaServisi acma,
         MusteriServisi musteriler,
@@ -68,6 +76,10 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     {
         _sorgu = sorgu ?? throw new ArgumentNullException(nameof(sorgu));
         _islem = islem ?? throw new ArgumentNullException(nameof(islem));
+        _parcaIslem = parcaIslem ?? throw new ArgumentNullException(nameof(parcaIslem));
+        _hizmetIslem = hizmetIslem ?? throw new ArgumentNullException(nameof(hizmetIslem));
+        _odeme = odeme ?? throw new ArgumentNullException(nameof(odeme));
+        _secenekler = secenekler ?? throw new ArgumentNullException(nameof(secenekler));
         _kullanicilar = kullanicilar ?? throw new ArgumentNullException(nameof(kullanicilar));
         _acma = acma ?? throw new ArgumentNullException(nameof(acma));
         _musteriler = musteriler ?? throw new ArgumentNullException(nameof(musteriler));
@@ -214,7 +226,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
 
     public bool DetayFormunuAc(int isEmriId)
     {
-        using var form = new IsEmriDetayFormu(isEmriId, _sorgu, _islem, _kullanicilar, _oturum);
+        using var form = new IsEmriDetayFormu(isEmriId, _sorgu, _islem, _parcaIslem, _hizmetIslem, _odeme, _secenekler, _kullanicilar, _oturum);
         Olay.Modal(() => form.ShowDialog(FindForm()));
         return form.Degisti;
     }

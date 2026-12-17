@@ -11,7 +11,7 @@ public sealed record DurumGecmisiSatiri(
     string? Neden);
 
 /// <summary>
-/// Depodan gelen detay satırı: toplamlar henüz hesaplanmamış, yalnızca parça/hizmet/ödeme toplamları var.
+/// Depodan gelen detay satırı: toplam, bakiye ve garanti bitişi henüz hesaplanmamış; yalnızca ham kalem satırları var.
 /// Toplam ve bakiye formülü yalnızca <c>Ucretlendirme</c>'dedir (05 §9).
 /// </summary>
 public sealed record IsEmriDetayHam(
@@ -45,8 +45,7 @@ public sealed record IsEmriDetayHam(
     decimal MuayeneUcreti,
     int? OncekiIsEmriId,
     string? OncekiIsEmriNo,
-    decimal ParcaToplami,
-    decimal HizmetToplami,
-    decimal KaporaVeNihai,
-    decimal Iade,
+    IReadOnlyList<ParcaSatiri> Parcalar,
+    IReadOnlyList<HizmetSatiri> Hizmetler,
+    IReadOnlyList<OdemeSatiri> Odemeler,
     IReadOnlyList<DurumGecmisiSatiri> DurumGecmisi);

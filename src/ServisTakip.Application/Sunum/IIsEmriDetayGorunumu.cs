@@ -15,6 +15,9 @@ public interface IIsEmriDetayGorunumu
     /// <summary>Yalnızca kapanmış iş emrinde yönetici tespiti değiştirirken doldurulur.</summary>
     string? KilitNedeni { get; }
 
+    /// <summary>Kapanmış iş emrinde yönetici parça/hizmet değiştirirken doldurulur.</summary>
+    string? KalemKilitNedeni { get; }
+
     /// <summary>Kullanıcının seçtiği geçiş (<see cref="DetayEylemleri.Gecisler"/> içinden); seçim yoksa null.</summary>
     DurumGecisSecenegi? SeciliGecis { get; }
 

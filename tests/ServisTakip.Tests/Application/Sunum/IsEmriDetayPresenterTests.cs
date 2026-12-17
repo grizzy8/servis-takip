@@ -25,6 +25,7 @@ public class IsEmriDetayPresenterTests
         public string ArizaTespiti { get; set; } = "";
         public decimal? TahminiUcret { get; set; }
         public string? KilitNedeni { get; set; }
+        public string? KalemKilitNedeni { get; set; }
         public DurumGecisSecenegi? SeciliGecis { get; set; }
         public string? YoneticiNedeni { get; set; }
         public IsEmriSonucu? TeslimSonucu { get; set; }
@@ -77,15 +78,14 @@ public class IsEmriDetayPresenterTests
     }
 
     /// <summary>Okuma tarafı: canlı iş emrinden her seferinde yeniden üretilir (kaydedilen değişiklik yeniden yüklemede görünür).</summary>
-    private sealed class CanliSorguDeposu(IsEmri isEmri, List<KullanilanParca> parcalar) : IIsEmriSorguDeposu
+    private sealed class CanliSorguDeposu(
+        IsEmri isEmri, List<KullanilanParca> parcalar, List<IsEmriHizmeti> hizmetler, List<Odeme> odemeler,
+        SahteParcaKatalogu parcaKatalogu, SahteHizmetKatalogu hizmetKatalogu) : IIsEmriSorguDeposu
     {
-        public int Sorgu { get; private set; }
-
         public Task<IsEmriHamSayfa> ListeleAsync(IsEmriListeSorgusu sorgu, CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<IsEmriDetayHam?> DetayGetirAsync(int isEmriId, CancellationToken ct = default)
         {
-            Sorgu++;
             if (isEmriId != isEmri.Id)
             {
                 return Task.FromResult<IsEmriDetayHam?>(null);
@@ -101,8 +101,49 @@ public class IsEmriDetayPresenterTests
                 isEmri.TeknisyenId, isEmri.TeknisyenId is null ? null : "T" + isEmri.TeknisyenId, "Recep",
                 isEmri.ArizaSikayeti, isEmri.Aksesuarlar, isEmri.OnDurum, isEmri.KilitHesapOnayi, isEmri.VeriKaybiOnayi,
                 isEmri.ArizaTespiti, isEmri.TahminiUcret, isEmri.MuayeneUcretiAlinir, isEmri.MuayeneUcreti,
-                null, null, parcalar.Sum(p => p.Tutar), 0m, 0m, 0m, gecmis));
+                null, null,
+                [.. parcalar.Select(p => new ParcaSatiri(p.Id, p.ParcaId, parcaKatalogu.Liste.Single(x => x.Id == p.ParcaId).Ad, p.Adet, p.BirimFiyat, p.GarantiGun, p.EklenmeTarihi))],
+                [.. hizmetler.Select(h => new HizmetSatiri(h.Id, h.HizmetKalemiId, hizmetKatalogu.Liste.Single(x => x.Id == h.HizmetKalemiId).Ad, h.Ucret, h.GarantiGun, h.EklenmeTarihi))],
+                [.. odemeler.Select(o => new OdemeSatiri(o.Id, o.Tur, o.Yontem, o.Tutar, o.Tarih, "K" + o.KullaniciId, o.Not))],
+                gecmis));
         }
+    }
+
+    /// <summary>Yazma tarafı: kilitli iş emrinin listelerini canlı değiştirir (kimlik atar), stoku sayar.</summary>
+    private sealed class CanliKayitlar(
+        List<KullanilanParca> parcalar, List<IsEmriHizmeti> hizmetler, List<Odeme> odemeler,
+        SahteParcaKatalogu parcaKatalogu, SahteHizmetKatalogu hizmetKatalogu) : IKilitliKayitlar
+    {
+        private int _sonId = 1000;
+
+        public Dictionary<int, int> Stoklar { get; } = parcaKatalogu.Liste.ToDictionary(p => p.Id, p => p.StokMiktari);
+
+        public Parca? ParcaKilitleVeGetir(int parcaId) => parcaKatalogu.Liste.SingleOrDefault(p => p.Id == parcaId);
+
+        public bool StokDus(int parcaId, int adet)
+        {
+            if (Stoklar[parcaId] < adet) { return false; }
+            Stoklar[parcaId] -= adet;
+            return true;
+        }
+
+        public void StokArttir(int parcaId, int adet) => Stoklar[parcaId] += adet;
+
+        public void Ekle(KullanilanParca satir) { IdAta(satir, ++_sonId); parcalar.Add(satir); }
+
+        public void Ekle(StokHareketi hareket)
+        {
+        }
+
+        public void Kaldir(KullanilanParca satir) => parcalar.Remove(satir);
+
+        public HizmetKalemi? HizmetKalemiGetir(int hizmetKalemiId) => hizmetKatalogu.Liste.SingleOrDefault(h => h.Id == hizmetKalemiId);
+
+        public void Ekle(IsEmriHizmeti satir) { IdAta(satir, ++_sonId); hizmetler.Add(satir); }
+
+        public void Kaldir(IsEmriHizmeti satir) => hizmetler.Remove(satir);
+
+        public void Ekle(Odeme odeme) { IdAta(odeme, ++_sonId); odemeler.Add(odeme); }
     }
 
     private sealed class KullaniciDeposuKoprusu(SahteKullaniciYonetimDeposu depo) : IKullaniciDeposu
@@ -117,6 +158,12 @@ public class IsEmriDetayPresenterTests
         public SahteGorunum Gorunum { get; } = new();
         public IsEmri IsEmri { get; }
         public SahteCalistirici Calistirici { get; }
+        public CanliKayitlar Kayitlar { get; }
+        public List<KullanilanParca> Parcalar { get; } = [];
+        public List<IsEmriHizmeti> Hizmetler { get; } = [];
+        public List<Odeme> Odemeler { get; } = [];
+        public SahteParcaKatalogu ParcaKatalogu { get; } = new();
+        public SahteHizmetKatalogu HizmetKatalogu { get; } = new();
         public List<Exception> Gunluk { get; } = [];
         public IsEmriDetayPresenter Presenter { get; }
 
@@ -129,10 +176,18 @@ public class IsEmriDetayPresenterTests
                 IsEmri.TeknisyenAta(t);
             }
 
-            var parcalar = new List<KullanilanParca>();
+            // Katalog: 1 Ekran (stok 5), 2 Pil (stok 0), 3 Eski kasa (pasif); hizmet 1 İşçilik 300 ₺ / 30 gün, 2 Eski (pasif)
+            var ekran = ParcaKatalogu.Tohumla("Ekran", parcaTutari > 0 ? parcaTutari : 1000m, stok: 5);
+            ParcaKatalogu.Tohumla("Pil", 300m, stok: 0);
+            ParcaKatalogu.Tohumla("Eski kasa", 50m, stok: 1, aktif: false);
+            HizmetKatalogu.Tohumla("İşçilik", 300m, 30);
+            HizmetKatalogu.Tohumla("Eski hizmet", 10m, aktif: false);
+
             if (parcaTutari > 0)
             {
-                parcalar.Add(KullanilanParca.Ekle(IsEmri, new Parca("Ekran", "Ekran", parcaTutari, 1, 90), 1, Simdi.AddDays(-1)));
+                var satir = KullanilanParca.Ekle(IsEmri, ekran, 1, Simdi.AddDays(-1));
+                IdAta(satir, 900);
+                Parcalar.Add(satir);
             }
 
             Duruma(IsEmri, durum);
@@ -143,12 +198,20 @@ public class IsEmriDetayPresenterTests
             kullanicilar.Tohumla("recep", Rol.Resepsiyon);
             kullanicilar.Tohumla("mehmet", Rol.Teknisyen);
 
-            Calistirici = new SahteCalistirici(new KilitliIsEmri(IsEmri, parcalar, [], []));
+            Kayitlar = new CanliKayitlar(Parcalar, Hizmetler, Odemeler, ParcaKatalogu, HizmetKatalogu);
+            Calistirici = new SahteCalistirici(new KilitliIsEmri(IsEmri, Parcalar, Hizmetler, Odemeler, Kayitlar));
             var zaman = new SabitZaman(Simdi);
             var islem = new IsEmriIslemServisi(Calistirici, new KullaniciDeposuKoprusu(kullanicilar), zaman);
             var yonetim = new KullaniciYonetimServisi(kullanicilar, new SahteAcikIsEmriSorgusu(), new SahteOzetleyici());
             Presenter = new IsEmriDetayPresenter(
-                Gorunum, isEmriId, new IsEmriSorguServisi(new CanliSorguDeposu(IsEmri, parcalar)), islem, yonetim, oturum, Gunluk.Add);
+                Gorunum, isEmriId,
+                new IsEmriSorguServisi(new CanliSorguDeposu(IsEmri, Parcalar, Hizmetler, Odemeler, ParcaKatalogu, HizmetKatalogu)),
+                islem,
+                new ParcaKullanimServisi(Calistirici, zaman),
+                new HizmetKullanimServisi(Calistirici, zaman),
+                new OdemeServisi(Calistirici, zaman),
+                new KalemSecenekleriServisi(ParcaKatalogu, HizmetKatalogu),
+                yonetim, oturum, Gunluk.Add);
         }
 
         private static void Duruma(IsEmri isEmri, IsEmriDurumu durum)
@@ -594,6 +657,222 @@ public class IsEmriDetayPresenterTests
         await o.Presenter.DurumDegistirAsync();
 
         Assert.Equal(IsEmriSonucu.Onarildi, o.IsEmri.Sonuc);
+    }
+
+    // ---------- Parça, hizmet, ödeme eylemleri (E5) ----------
+
+    [Fact]
+    public async Task Yukle_technicianOwnOpenOrder_canEditItemsSeesOnlyActiveCatalogButCannotTakePayments()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+
+        await o.Presenter.YukleAsync();
+
+        var k = o.Gorunum.Son.Eylemler.Kalem;
+        Assert.True(k.Duzenlenebilir);
+        Assert.False(k.KilitNedeniGerekli);
+        Assert.False(k.OdemeEklenebilir);
+        Assert.Equal(["Ekran", "Pil"], k.Parcalar.Select(p => p.Ad));
+        Assert.Equal(["İşçilik"], k.Hizmetler.Select(h => h.Ad));
+    }
+
+    [Fact]
+    public async Task Yukle_receptionist_cannotEditItemsButCanTakePayments_catalogNotLoaded()
+    {
+        var o = new Ortam(Resepsiyon, IsEmriDurumu.Onarimda);
+
+        await o.Presenter.YukleAsync();
+
+        var k = o.Gorunum.Son.Eylemler.Kalem;
+        Assert.False(k.Duzenlenebilir);
+        Assert.True(k.OdemeEklenebilir);
+        Assert.Empty(k.Parcalar);
+        Assert.Empty(k.Hizmetler);
+        Assert.Empty(o.Gorunum.Hatalar);
+    }
+
+    [Fact]
+    public async Task Yukle_technicianOnClosedOwnOrder_cannotEditItems()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Iptal);
+
+        await o.Presenter.YukleAsync();
+
+        var k = o.Gorunum.Son.Eylemler.Kalem;
+        Assert.False(k.Duzenlenebilir);
+        Assert.False(k.KilitNedeniGerekli);
+    }
+
+    [Fact]
+    public async Task Yukle_managerOnClosedOrder_editsWithReasonAndTakesPayments()
+    {
+        var o = new Ortam(Yonetici, IsEmriDurumu.TeslimEdildi);
+
+        await o.Presenter.YukleAsync();
+
+        var k = o.Gorunum.Son.Eylemler.Kalem;
+        Assert.True(k.Duzenlenebilir);
+        Assert.True(k.KilitNedeniGerekli);
+        Assert.True(k.OdemeEklenebilir);
+    }
+
+    [Fact]
+    public async Task Yukle_deliveredAfterRepair_showsWarrantyEnds()
+    {
+        var o = new Ortam(Resepsiyon, IsEmriDurumu.TeslimEdildi, parcaTutari: 800m);
+
+        await o.Presenter.YukleAsync();
+
+        var d = o.Gorunum.Son.Detay;
+        Assert.True(d.GarantiGosterilir);
+        Assert.Equal(d.TeslimTarihi!.Value.AddDays(90), d.Parcalar.Single().GarantiBitis);
+    }
+
+    [Fact]
+    public async Task ParcaEkle_technician_addsRowDecrementsStockAndReloadsTotals()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.ParcaEkleAsync(1, 2);
+
+        var satir = Assert.Single(o.Gorunum.Son.Detay.Parcalar);
+        Assert.Equal(("Ekran", 2, 1000m, 2000m), (satir.Ad, satir.Adet, satir.BirimFiyat, satir.Tutar));
+        Assert.Equal(2000m, o.Gorunum.Son.Detay.Toplam);
+        Assert.Equal(3, o.Kayitlar.Stoklar[1]);
+        Assert.Equal(1, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task ParcaEkle_insufficientStock_hintsPartWaitingAndChangesNothing()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.ParcaEkleAsync(2, 1); // Pil: stok 0
+
+        var hata = Assert.Single(o.Gorunum.Hatalar);
+        Assert.Contains("Parça Bekliyor", hata);
+        Assert.Empty(o.Parcalar);
+        Assert.Equal(0, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task ParcaKaldir_restoresStockAndRemovesRow()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+        await o.Presenter.ParcaEkleAsync(1, 2);
+        var id = o.Gorunum.Son.Detay.Parcalar.Single().Id;
+
+        await o.Presenter.ParcaKaldirAsync(id);
+
+        Assert.Empty(o.Gorunum.Son.Detay.Parcalar);
+        Assert.Equal(5, o.Kayitlar.Stoklar[1]);
+        Assert.Equal(2, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task HizmetEkle_usesCatalogPriceWhenBlankAndEditedPriceWhenGiven()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.HizmetEkleAsync(1, null);
+        await o.Presenter.HizmetEkleAsync(1, 450m);
+
+        Assert.Equal([300m, 450m], o.Gorunum.Son.Detay.Hizmetler.Select(h => h.Ucret));
+        Assert.Equal(750m, o.Gorunum.Son.Detay.Toplam);
+    }
+
+    [Fact]
+    public async Task HizmetUcretiDegistirVeKaldir_updateRows()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+        await o.Presenter.HizmetEkleAsync(1, null);
+        var id = o.Gorunum.Son.Detay.Hizmetler.Single().Id;
+
+        await o.Presenter.HizmetUcretiDegistirAsync(id, 275m);
+        Assert.Equal(275m, o.Gorunum.Son.Detay.Hizmetler.Single().Ucret);
+
+        await o.Presenter.HizmetKaldirAsync(id);
+        Assert.Empty(o.Gorunum.Son.Detay.Hizmetler);
+        Assert.Equal(3, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_receptionist_updatesNetPaidAndBalance()
+    {
+        var o = new Ortam(Resepsiyon, IsEmriDurumu.Hazir, parcaTutari: 1000m);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.OdemeEkleAsync(OdemeTuru.Kapora, OdemeYontemi.Nakit, 400m, "peşin");
+
+        var d = o.Gorunum.Son.Detay;
+        var odeme = Assert.Single(d.Odemeler);
+        Assert.Equal((OdemeTuru.Kapora, 400m, "peşin"), (odeme.Tur, odeme.Tutar, odeme.Not));
+        Assert.Equal((400m, 600m), (d.NetOdenen, d.Bakiye));
+        Assert.Equal(1, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_finalAboveBalance_showsRuleMessage()
+    {
+        var o = new Ortam(Resepsiyon, IsEmriDurumu.Hazir, parcaTutari: 1000m);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.OdemeEkleAsync(OdemeTuru.Nihai, OdemeYontemi.Kart, 1500m, null);
+
+        Assert.Equal(["Nihai ödeme bakiyeyi aşamaz (kalan bakiye: 1.000,00 ₺)."], o.Gorunum.Hatalar);
+        Assert.Empty(o.Odemeler);
+    }
+
+    [Fact]
+    public async Task OdemeEkle_technician_isRefusedBeforeReachingService()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.OdemeEkleAsync(OdemeTuru.Kapora, OdemeYontemi.Nakit, 100m, null);
+
+        Assert.Equal(["Ödemeyi yalnızca Resepsiyon veya Yönetici alabilir."], o.Gorunum.Hatalar);
+        Assert.Empty(o.Odemeler);
+        Assert.Equal(0, o.Calistirici.CagriSayisi);
+    }
+
+    [Fact]
+    public async Task KalemIslemi_receptionistAndTechnicianOnClosedOrder_areRefusedBeforeReachingService()
+    {
+        var resp = new Ortam(Resepsiyon, IsEmriDurumu.Onarimda);
+        var tek = new Ortam(Teknisyen, IsEmriDurumu.Iptal);
+        await resp.Presenter.YukleAsync();
+        await tek.Presenter.YukleAsync();
+
+        await resp.Presenter.ParcaEkleAsync(1, 1);
+        await resp.Presenter.HizmetEkleAsync(1, null);
+        await tek.Presenter.HizmetEkleAsync(1, null);
+
+        Assert.All(resp.Gorunum.Hatalar, h => Assert.Equal("Bu iş emrinde parça ve hizmet kalemleri değiştirilemez.", h));
+        Assert.Equal(2, resp.Gorunum.Hatalar.Count);
+        Assert.Equal(["Bu iş emrinde parça ve hizmet kalemleri değiştirilemez."], tek.Gorunum.Hatalar);
+        Assert.Equal(0, resp.Calistirici.CagriSayisi);
+        Assert.Equal(0, tek.Calistirici.CagriSayisi);
+    }
+
+    [Fact]
+    public async Task KalemIslemi_managerOnClosedOrder_needsReasonThenSucceeds()
+    {
+        var o = new Ortam(Yonetici, IsEmriDurumu.Iptal);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.HizmetEkleAsync(1, null);
+        Assert.Equal(["Kilitli iş emrini değiştirmek için neden girilmelidir."], o.Gorunum.Hatalar);
+        Assert.Empty(o.Hizmetler);
+
+        o.Gorunum.KalemKilitNedeni = "Unutulan işçilik eklendi";
+        await o.Presenter.HizmetEkleAsync(1, null);
+        Assert.Single(o.Hizmetler);
     }
 
     // ---------- Ortak davranış ----------

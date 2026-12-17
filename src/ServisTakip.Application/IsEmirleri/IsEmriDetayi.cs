@@ -37,12 +37,19 @@ public sealed record IsEmriDetayi(
     decimal Toplam,
     decimal NetOdenen,
     decimal Bakiye,
+    IReadOnlyList<ParcaSatiri> Parcalar,
+    IReadOnlyList<HizmetSatiri> Hizmetler,
+    IReadOnlyList<OdemeSatiri> Odemeler,
+    bool GarantiGosterilir,
     IReadOnlyList<DurumGecmisiSatiri> DurumGecmisi)
 {
-    internal static IsEmriDetayi Olustur(IsEmriDetayHam h, decimal toplam, decimal netOdenen) => new(
+    internal static IsEmriDetayi Olustur(
+        IsEmriDetayHam h, decimal toplam, decimal netOdenen,
+        IReadOnlyList<ParcaSatiri> parcalar, IReadOnlyList<HizmetSatiri> hizmetler, bool garantiGosterilir) => new(
         h.Id, h.IsEmriNo, h.Durum, h.Sonuc, h.AcilisTarihi, h.TeslimTarihi, h.MusteriId, h.MusteriAdSoyad, h.MusteriTelefon,
         h.CihazId, h.CihazTuru, h.CihazMarka, h.CihazModel, h.Imei1, h.Imei2, h.SeriNo,
         h.TeknisyenId, h.TeknisyenAdSoyad, h.OlusturanAdSoyad, h.ArizaSikayeti, h.Aksesuarlar, h.OnDurum,
         h.KilitHesapOnayi, h.VeriKaybiOnayi, h.ArizaTespiti, h.TahminiUcret, h.MuayeneUcretiAlinir, h.MuayeneUcreti,
-        h.OncekiIsEmriId, h.OncekiIsEmriNo, toplam, netOdenen, toplam - netOdenen, h.DurumGecmisi);
+        h.OncekiIsEmriId, h.OncekiIsEmriNo, toplam, netOdenen, toplam - netOdenen,
+        parcalar, hizmetler, h.Odemeler, garantiGosterilir, h.DurumGecmisi);
 }

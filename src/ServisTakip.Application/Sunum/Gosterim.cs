@@ -28,6 +28,29 @@ public static class Gosterim
         _ => durum.ToString(),
     };
 
+    public static string OdemeTuruAdi(OdemeTuru tur) => tur switch
+    {
+        OdemeTuru.Kapora => "Kapora",
+        OdemeTuru.Nihai => "Nihai ödeme",
+        OdemeTuru.Iade => "İade",
+        _ => tur.ToString(),
+    };
+
+    public static string OdemeYontemiAdi(OdemeYontemi yontem) => yontem switch
+    {
+        OdemeYontemi.Nakit => "Nakit",
+        OdemeYontemi.Kart => "Kart",
+        OdemeYontemi.Havale => "Havale",
+        _ => yontem.ToString(),
+    };
+
+    /// <summary>
+    /// Kalem satırında garanti bitişi (GR1): garanti yalnızca onarılarak teslim edilmiş iş emrinde gösterilir ("-" değilse);
+    /// süresi 0 olan kalem "garanti dışı" yazar.
+    /// </summary>
+    public static string GarantiBitisi(bool gosterilir, DateTime? bitisUtc) =>
+        !gosterilir ? "-" : bitisUtc is { } bitis ? TurkiyeZamani.Yerel(bitis).ToString("dd.MM.yyyy", Tr) : "garanti dışı";
+
     public static string CihazTuruAdi(CihazTuru tur) => tur switch
     {
         CihazTuru.Telefon => "Telefon",

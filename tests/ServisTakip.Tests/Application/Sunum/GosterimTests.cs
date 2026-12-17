@@ -19,6 +19,36 @@ public class GosterimTests
     public void DurumAdi_usesTurkishNamesFromGlossary(IsEmriDurumu durum, string beklenen) =>
         Assert.Equal(beklenen, Gosterim.DurumAdi(durum));
 
+    [Theory]
+    [InlineData(OdemeTuru.Kapora, "Kapora")]
+    [InlineData(OdemeTuru.Nihai, "Nihai ödeme")]
+    [InlineData(OdemeTuru.Iade, "İade")]
+    public void OdemeTuruAdi_usesTurkishNames(OdemeTuru tur, string beklenen) =>
+        Assert.Equal(beklenen, Gosterim.OdemeTuruAdi(tur));
+
+    [Theory]
+    [InlineData(OdemeYontemi.Nakit, "Nakit")]
+    [InlineData(OdemeYontemi.Kart, "Kart")]
+    [InlineData(OdemeYontemi.Havale, "Havale")]
+    public void OdemeYontemiAdi_usesTurkishNames(OdemeYontemi yontem, string beklenen) =>
+        Assert.Equal(beklenen, Gosterim.OdemeYontemiAdi(yontem));
+
+    [Fact]
+    public void GarantiBitisi_notShown_isDash()
+    {
+        Assert.Equal("-", Gosterim.GarantiBitisi(false, null));
+        Assert.Equal("-", Gosterim.GarantiBitisi(false, new DateTime(2027, 3, 5, 12, 0, 0, DateTimeKind.Utc)));
+    }
+
+    [Fact]
+    public void GarantiBitisi_shownWithoutEnd_isOutOfWarranty() =>
+        Assert.Equal("garanti dışı", Gosterim.GarantiBitisi(true, null));
+
+    [Fact]
+    public void GarantiBitisi_shownWithEnd_isTurkeyLocalDate() =>
+        // 5 Mart 22:30 UTC = 6 Mart 01:30 Türkiye saati
+        Assert.Equal("06.03.2027", Gosterim.GarantiBitisi(true, new DateTime(2027, 3, 5, 22, 30, 0, DateTimeKind.Utc)));
+
     [Fact]
     public void DurumAdi_coversEveryEnumValueWithDistinctNames()
     {

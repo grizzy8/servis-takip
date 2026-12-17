@@ -7,8 +7,8 @@ using ServisTakip.Domain.Enums;
 namespace ServisTakip.Application.Sunum;
 
 /// <summary>
-/// İş emri detay penceresinin mantığı (I2, I3, I5, I8): detayı ve geçmişi gösterir; durum değiştirme, teknisyen atama
-/// ve arıza tespiti komutlarını yürütür. Kurallar <see cref="IsEmriIslemServisi"/> ve domain'dedir; burada yalnızca
+/// İş emri detay penceresinin mantığı (I2, I3, I5, I8, P3-P4, H2, O3): detayı, geçmişi, parça/hizmet/ödeme kalemlerini
+/// gösterir; durum değiştirme, teknisyen atama, arıza tespiti ve kalem komutlarını yürütür. Kurallar <see cref="IsEmriIslemServisi"/> ve domain'dedir; burada yalnızca
 /// "rolüne ve durumuna göre hangi eylemler sunulur" kararı ve görünüm koordinasyonu vardır. Görünümden gelen seçim
 /// güvenilmez: yalnızca sunulan geçişler kabul edilir, ekranda kalmış alakasız girişler servise gönderilmez.
 /// Komutlar çift tıklamaya karşı korunur; yükleme "son istek kazanır".
@@ -18,6 +18,10 @@ public sealed class IsEmriDetayPresenter(
     int isEmriId,
     IsEmriSorguServisi sorgu,
     IsEmriIslemServisi islem,
+    ParcaKullanimServisi parcaIslem,
+    HizmetKullanimServisi hizmetIslem,
+    OdemeServisi odeme,
+    KalemSecenekleriServisi secenekler,
     KullaniciYonetimServisi kullanicilar,
     Oturum oturum,
     Action<Exception>? gunluk = null)
@@ -116,6 +120,56 @@ public sealed class IsEmriDetayPresenter(
         }
     });
 
+    public Task ParcaEkleAsync(int parcaId, int adet, CancellationToken ct = default) =>
+        KalemIslemiAsync((neden, iptal) => parcaIslem.ParcaEkleAsync(isEmriId, parcaId, adet, oturum, neden, iptal), ct);
+
+    public Task ParcaKaldirAsync(int kullanilanParcaId, CancellationToken ct = default) =>
+        KalemIslemiAsync((neden, iptal) => parcaIslem.ParcaKaldirAsync(isEmriId, kullanilanParcaId, oturum, neden, iptal), ct);
+
+    /// <param name="ucret">Boşsa katalogdaki varsayılan ücret kullanılır (H2).</param>
+    public Task HizmetEkleAsync(int hizmetKalemiId, decimal? ucret, CancellationToken ct = default) =>
+        KalemIslemiAsync((neden, iptal) => hizmetIslem.HizmetEkleAsync(isEmriId, hizmetKalemiId, oturum, ucret, neden, iptal), ct);
+
+    public Task HizmetUcretiDegistirAsync(int isEmriHizmetiId, decimal yeniUcret, CancellationToken ct = default) =>
+        KalemIslemiAsync((neden, iptal) => hizmetIslem.HizmetUcretiDegistirAsync(isEmriId, isEmriHizmetiId, yeniUcret, oturum, neden, iptal), ct);
+
+    public Task HizmetKaldirAsync(int isEmriHizmetiId, CancellationToken ct = default) =>
+        KalemIslemiAsync((neden, iptal) => hizmetIslem.HizmetKaldirAsync(isEmriId, isEmriHizmetiId, oturum, neden, iptal), ct);
+
+    public Task OdemeEkleAsync(OdemeTuru tur, OdemeYontemi yontem, decimal tutar, string? not, CancellationToken ct = default) =>
+        KomutCalistirAsync(async () =>
+        {
+            if (_eylemler is null)
+            {
+                gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+                return;
+            }
+
+            // Ödeme yetkisini (Resepsiyon/Yönetici) servis kendisi denetler; ekran yalnızca düğmeyi gizler.
+            await odeme.OdemeEkleAsync(isEmriId, tur, yontem, tutar, oturum, not, ct);
+            await DegistiVeYenileAsync(ct);
+        });
+
+    /// <summary>Parça/hizmet komutlarının ortak akışı: yetki, kilit nedeni (yalnızca kapanmış iş emrinde işe yarar), yenileme.</summary>
+    private Task KalemIslemiAsync(Func<string?, CancellationToken, Task> islem, CancellationToken ct) =>
+        KomutCalistirAsync(async () =>
+        {
+            if (_eylemler is null)
+            {
+                gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+                return;
+            }
+
+            if (!_eylemler.Kalem.Duzenlenebilir)
+            {
+                gorunum.HataGoster("Bu iş emrinde parça ve hizmet kalemleri değiştirilemez.");
+                return;
+            }
+
+            await islem(gorunum.KalemKilitNedeni, ct);
+            await DegistiVeYenileAsync(ct);
+        });
+
     private async Task DegistiVeYenileAsync(CancellationToken ct)
     {
         gorunum.DegisiklikYapildi();
@@ -136,7 +190,22 @@ public sealed class IsEmriDetayPresenter(
         var tespitYetkisi = rol == Rol.Yonetici || kendiIsEmri;
         var tespit = tespitYetkisi && detay.Durum != IsEmriDurumu.Beklemede && (!kilitli || rol == Rol.Yonetici);
 
-        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli);
+        var kalem = await KalemEylemleriniBelirleAsync(rol, kendiIsEmri, kilitli, ct);
+        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli, kalem);
+    }
+
+    private async Task<KalemEylemleri> KalemEylemleriniBelirleAsync(Rol rol, bool kendiIsEmri, bool kilitli, CancellationToken ct)
+    {
+        var duzenlenebilir = rol == Rol.Yonetici || (kendiIsEmri && !kilitli);
+        var odeme = rol is Rol.Resepsiyon or Rol.Yonetici;
+        if (!duzenlenebilir)
+        {
+            return new KalemEylemleri(false, false, odeme, [], []);
+        }
+
+        var parcalar = await secenekler.ParcalarAsync(oturum, ct);
+        var hizmetler = await secenekler.HizmetlerAsync(oturum, ct);
+        return new KalemEylemleri(true, kilitli, odeme, parcalar, hizmetler);
     }
 
     private static DurumGecisSecenegi GecisSecenegiOlustur(IsEmriDetayi detay, GecisSecenegi gecis, Rol rol)

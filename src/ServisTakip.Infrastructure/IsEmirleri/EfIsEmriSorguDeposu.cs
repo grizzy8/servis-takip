@@ -41,7 +41,7 @@ public sealed class EfIsEmriSorguDeposu(IDbContextFactory<ServisTakipDbContext> 
         return new IsEmriHamSayfa(satirlar, toplamKayit);
     }
 
-    /// <summary>Detay: iş emri + müşteri/cihaz/kullanıcı adları tek sorguda, IMEI, ham toplamlar ve geçmiş ayrı (toplam 4 sorgu, sabit).</summary>
+    /// <summary>Detay: iş emri + müşteri/cihaz/kullanıcı adları tek sorguda, IMEI, ham toplamlar ve geçmiş ayrı (toplam 6 sorgu, sabit).</summary>
     public async Task<IsEmriDetayHam?> DetayGetirAsync(int isEmriId, CancellationToken ct = default)
     {
         await using var baglam = await fabrika.CreateDbContextAsync(ct).ConfigureAwait(false);
@@ -82,16 +82,29 @@ public sealed class EfIsEmriSorguDeposu(IDbContextFactory<ServisTakipDbContext> 
             .Select(t => new { t.Imei1, t.Imei2 })
             .SingleOrDefaultAsync(ct).ConfigureAwait(false);
 
-        var toplamlar = await baglam.IsEmirleri.AsNoTracking()
-            .Where(i => i.Id == isEmriId)
-            .Select(i => new
-            {
-                Parca = baglam.KullanilanParcalar.Where(k => k.IsEmriId == i.Id).Sum(k => (decimal?)(k.Adet * k.BirimFiyat)) ?? 0m,
-                Hizmet = baglam.IsEmriHizmetleri.Where(h => h.IsEmriId == i.Id).Sum(h => (decimal?)h.Ucret) ?? 0m,
-                Odenen = baglam.Odemeler.Where(o => o.IsEmriId == i.Id && o.Tur != OdemeTuru.Iade).Sum(o => (decimal?)o.Tutar) ?? 0m,
-                Iade = baglam.Odemeler.Where(o => o.IsEmriId == i.Id && o.Tur == OdemeTuru.Iade).Sum(o => (decimal?)o.Tutar) ?? 0m,
-            })
-            .SingleAsync(ct).ConfigureAwait(false);
+        var parcalar = await (
+            from k in baglam.KullanilanParcalar.AsNoTracking()
+            where k.IsEmriId == isEmriId
+            join p in baglam.Parcalar on k.ParcaId equals p.Id
+            orderby k.Id
+            select new ParcaSatiri(k.Id, k.ParcaId, p.Ad, k.Adet, k.BirimFiyat, k.GarantiGun, k.EklenmeTarihi, null))
+            .ToListAsync(ct).ConfigureAwait(false);
+
+        var hizmetler = await (
+            from h in baglam.IsEmriHizmetleri.AsNoTracking()
+            where h.IsEmriId == isEmriId
+            join hk in baglam.HizmetKalemleri on h.HizmetKalemiId equals hk.Id
+            orderby h.Id
+            select new HizmetSatiri(h.Id, h.HizmetKalemiId, hk.Ad, h.Ucret, h.GarantiGun, h.EklenmeTarihi, null))
+            .ToListAsync(ct).ConfigureAwait(false);
+
+        var odemeler = await (
+            from o in baglam.Odemeler.AsNoTracking()
+            where o.IsEmriId == isEmriId
+            join k in baglam.Kullanicilar on o.KullaniciId equals k.Id
+            orderby o.Tarih, o.Id
+            select new OdemeSatiri(o.Id, o.Tur, o.Yontem, o.Tutar, o.Tarih, k.AdSoyad, o.Not))
+            .ToListAsync(ct).ConfigureAwait(false);
 
         var gecmis = await (
             from g in baglam.IsEmriDurumGecmisleri.AsNoTracking()
@@ -110,7 +123,7 @@ public sealed class EfIsEmriSorguDeposu(IDbContextFactory<ServisTakipDbContext> 
             x.ArizaSikayeti, x.Aksesuarlar, x.OnDurum, x.KilitHesapOnayi, x.VeriKaybiOnayi,
             x.ArizaTespiti, x.TahminiUcret, x.MuayeneUcretiAlinir, x.MuayeneUcreti,
             x.OncekiIsEmriId, ana.OncekiNo,
-            toplamlar.Parca, toplamlar.Hizmet, toplamlar.Odenen, toplamlar.Iade, gecmis);
+            parcalar, hizmetler, odemeler, gecmis);
     }
 
     private static IQueryable<IsEmri> Filtrele(ServisTakipDbContext baglam, IsEmriListeSorgusu s)

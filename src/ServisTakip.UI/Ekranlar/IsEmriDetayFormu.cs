@@ -33,15 +33,12 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         (IsEmriSonucu.Iptal, "İptal"),
     ];
 
-    private sealed record GecmisGosterimi(string Tarih, string Gecis, string Kullanici, string Neden);
-
     private readonly IsEmriDetayPresenter _presenter;
 
     private readonly LabelControl _baslik = new() { Text = " " };
     private readonly LabelControl _ozet = new() { Text = " " };
     private readonly MemoEdit _bilgi = new() { Dock = DockStyle.Top };
-    private readonly GridControl _gecmisGrid = new() { Dock = DockStyle.Fill };
-    private readonly GridView _gecmisGorunumu;
+    private readonly IsEmriKalemPaneli _kalemler = new();
     private readonly LayoutControl _yerlesim = new() { Dock = DockStyle.Fill };
 
     private readonly ComboBoxEdit _gecis = new();
@@ -85,11 +82,16 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         int isEmriId,
         IsEmriSorguServisi sorgu,
         IsEmriIslemServisi islem,
+        ParcaKullanimServisi parcaIslem,
+        HizmetKullanimServisi hizmetIslem,
+        OdemeServisi odeme,
+        KalemSecenekleriServisi secenekler,
         KullaniciYonetimServisi kullanicilar,
         Oturum oturum)
     {
         _presenter = new IsEmriDetayPresenter(
-            this, isEmriId, sorgu, islem, kullanicilar, oturum, hata => Log.Error(hata, "İş emri detayında hata"));
+            this, isEmriId, sorgu, islem, parcaIslem, hizmetIslem, odeme, secenekler, kullanicilar, oturum,
+            hata => Log.Error(hata, "İş emri detayında hata"));
 
         Text = "İş Emri Detayı";
         StartPosition = FormStartPosition.CenterParent;
@@ -99,13 +101,10 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         ShowInTaskbar = false;
         CancelButton = _kapat;
 
-        _gecmisGorunumu = GridYardimcilari.Kur(
-            _gecmisGrid, ("Tarih", "Tarih", 110), ("Gecis", "Geçiş", 150), ("Kullanici", "Yapan", 90), ("Neden", "Neden", 130));
-
         _komutDugmeleri = [_durumDegistir, _ata, _tespitKaydet];
         YerlesimiKur();
         OlaylariBagla();
-        Olay.DpiyeGoreBoyutla(this, 1180, 780);
+        Olay.DpiyeGoreBoyutla(this, 1260, 800);
         Load += (_, _) => Olay.OlcekleriUygula(this);
         Shown += (_, _) => Olay.Calistir(() => _presenter.YukleAsync(), "İş emri detayı yükleme");
     }
@@ -126,6 +125,10 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string? KilitNedeni => _kilitNedeni.Text;
+
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public string? KalemKilitNedeni => _kalemler.KilitNedeni;
 
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -157,6 +160,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
                 dugme.Enabled = !value;
             }
 
+            _kalemler.Mesgul = value;
             UseWaitCursor = value;
         }
     }
@@ -171,9 +175,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
             _ozet.Text = $"{detay.MusteriAdSoyad}  ·  {Gosterim.CihazTuruAdi(detay.CihazTuru)} {detay.CihazMarka} {detay.CihazModel}"
                 + $"\nTeknisyen: {detay.TeknisyenAdSoyad ?? "atanmadı"}  ·  Açılış: {Gosterim.Tarih(detay.AcilisTarihi)}";
             _bilgi.Text = BilgiMetni(detay);
-            _gecmisGrid.DataSource = gecmis
-                .Select(g => new GecmisGosterimi(g.Tarih, g.Gecis, g.Kullanici, g.YoneticiMudahalesi ? $"Müdahale: {g.Neden}" : g.Neden ?? string.Empty))
-                .ToList();
+            _kalemler.Goster(detay, eylemler, gecmis);
 
             DurumPaneliniKur(detay, eylemler);
             AtamaPaneliniKur(detay, eylemler);
@@ -311,6 +313,13 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
                 GecisAlanlariniGuncelle();
             }
         };
+        _kalemler.ParcaEkleIstendi += (id, adet) => Olay.Calistir(() => _presenter.ParcaEkleAsync(id, adet), "Parça ekleme");
+        _kalemler.ParcaKaldirIstendi += id => Olay.Calistir(() => _presenter.ParcaKaldirAsync(id), "Parça kaldırma");
+        _kalemler.HizmetEkleIstendi += (id, ucret) => Olay.Calistir(() => _presenter.HizmetEkleAsync(id, ucret), "Hizmet ekleme");
+        _kalemler.HizmetUcretiIstendi += (id, ucret) => Olay.Calistir(() => _presenter.HizmetUcretiDegistirAsync(id, ucret), "Hizmet ücreti değiştirme");
+        _kalemler.HizmetKaldirIstendi += id => Olay.Calistir(() => _presenter.HizmetKaldirAsync(id), "Hizmet kaldırma");
+        _kalemler.OdemeEkleIstendi += (tur, yontem, tutar, not) =>
+            Olay.Calistir(() => _presenter.OdemeEkleAsync(tur, yontem, tutar, not), "Ödeme kaydı");
         _durumDegistir.Click += (_, _) => Olay.Calistir(() => _presenter.DurumDegistirAsync(), "Durum değiştirme");
         _tespitKaydet.Click += (_, _) => Olay.Calistir(() => _presenter.TespitKaydetAsync(), "Arıza tespiti kaydı");
         _ata.Click += (_, _) =>
@@ -423,15 +432,11 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
 
     private Control SolPaneliKur()
     {
-        var kok = new PanelControl { Dock = DockStyle.Left, Width = 560, Tag = new Boyut(Genislik: 560), BorderStyle = BorderStyles.NoBorder };
-        _bilgi.Height = 300;
-        _bilgi.Tag = new Boyut(Yukseklik: 300);
+        var kok = new PanelControl { Dock = DockStyle.Left, Width = 660, Tag = new Boyut(Genislik: 660), BorderStyle = BorderStyles.NoBorder };
+        _bilgi.Height = 200;
+        _bilgi.Tag = new Boyut(Yukseklik: 200);
 
-        var gecmisBaslik = new PanelControl { Dock = DockStyle.Top, Height = 30, Tag = new Boyut(Yukseklik: 30), BorderStyle = BorderStyles.NoBorder };
-        gecmisBaslik.Controls.Add(new LabelControl { Text = "Durum geçmişi", Tag = new Boyut(X: 6, Y: 8) });
-
-        kok.Controls.Add(_gecmisGrid);
-        kok.Controls.Add(gecmisBaslik);
+        kok.Controls.Add(_kalemler);
         kok.Controls.Add(_bilgi);
         return kok;
     }

@@ -74,6 +74,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<KullaniciYonetimServisi>();
         services.AddSingleton<KayitDurumServisi>();
         services.AddSingleton<KatalogServisi>();
+        services.AddSingleton<KalemSecenekleriServisi>();
         services.AddSingleton<VeriTohumlayici>();
 
         // AI: varsayılan sağlayıcı kapalıdır (A5); gerçek sağlayıcı kaydı bunu değiştirir (Replace).

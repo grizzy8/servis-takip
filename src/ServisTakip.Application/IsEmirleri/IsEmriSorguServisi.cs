@@ -57,8 +57,23 @@ public sealed class IsEmriSorguServisi(IIsEmriSorguDeposu depo)
             throw new DomainKuraliException("Teknisyen yalnızca kendisine atanan iş emrini görebilir.");
         }
 
-        var toplam = Ucretlendirme.Toplam(ham.Durum, ham.Sonuc, ham.MuayeneUcretiAlinir, ham.MuayeneUcreti, ham.ParcaToplami, ham.HizmetToplami);
-        return IsEmriDetayi.Olustur(ham, toplam, Ucretlendirme.NetOdenen(ham.KaporaVeNihai, ham.Iade));
+        var parcaToplami = ham.Parcalar.Sum(p => p.Tutar);
+        var hizmetToplami = ham.Hizmetler.Sum(h => h.Ucret);
+        var toplam = Ucretlendirme.Toplam(ham.Durum, ham.Sonuc, ham.MuayeneUcretiAlinir, ham.MuayeneUcreti, parcaToplami, hizmetToplami);
+        var iade = ham.Odemeler.Where(o => o.Tur == OdemeTuru.Iade).Sum(o => o.Tutar);
+        var alinan = ham.Odemeler.Where(o => o.Tur != OdemeTuru.Iade).Sum(o => o.Tutar);
+
+        // GR1: garanti yalnızca onarılarak teslim edilmiş iş emrinde gösterilir.
+        var garanti = ham is { Durum: IsEmriDurumu.TeslimEdildi, Sonuc: IsEmriSonucu.Onarildi, TeslimTarihi: not null };
+        DateTime? Bitis(int gun) => garanti ? Garanti.Bitis(ham.TeslimTarihi!.Value, gun) : null;
+
+        return IsEmriDetayi.Olustur(
+            ham,
+            toplam,
+            Ucretlendirme.NetOdenen(alinan, iade),
+            [.. ham.Parcalar.Select(p => p with { GarantiBitis = Bitis(p.GarantiGun) })],
+            [.. ham.Hizmetler.Select(h => h with { GarantiBitis = Bitis(h.GarantiGun) })],
+            garanti);
     }
 
     private static IsEmriListeSatiri Hesapla(IsEmriListeHamSatiri h)

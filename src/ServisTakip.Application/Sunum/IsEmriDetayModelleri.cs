@@ -1,3 +1,4 @@
+using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Domain.Enums;
 
 namespace ServisTakip.Application.Sunum;
@@ -19,7 +20,20 @@ public sealed record DetayEylemleri(
     IReadOnlyList<DurumGecisSecenegi> Gecisler,
     IReadOnlyList<AtamaSecenegi>? AtanabilirTeknisyenler,
     bool TespitDuzenlenebilir,
-    bool TespitKilitNedeniGerekli);
+    bool TespitKilitNedeniGerekli,
+    KalemEylemleri Kalem);
+
+/// <summary>Parça, hizmet ve ödeme eylemleri (E5).</summary>
+/// <param name="Duzenlenebilir">Parça/hizmet eklenip kaldırılabilir (Teknisyen: kendi açık iş emri; Yönetici: her iş emri).</param>
+/// <param name="KilitNedeniGerekli">Kapanmış iş emrini yönetici değiştiriyor; neden zorunlu (B2).</param>
+/// <param name="OdemeEklenebilir">Yalnızca Resepsiyon ve Yönetici; kapanmış iş emrine de (iade için) eklenebilir.</param>
+/// <param name="Parcalar">Yalnızca <paramref name="Duzenlenebilir"/> iken dolu: seçilebilir aktif parçalar.</param>
+public sealed record KalemEylemleri(
+    bool Duzenlenebilir,
+    bool KilitNedeniGerekli,
+    bool OdemeEklenebilir,
+    IReadOnlyList<ParcaSecenegi> Parcalar,
+    IReadOnlyList<HizmetSecenegi> Hizmetler);
 
 /// <summary>Durum geçmişinin ekranda gösterilecek hali (I5).</summary>
 public sealed record GecmisSatiri(string Tarih, string Gecis, string Kullanici, string? Neden, bool YoneticiMudahalesi);

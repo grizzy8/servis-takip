@@ -20,6 +20,10 @@ internal static class SayfaKayitlari
             .Kaydet("isemirleri", oturum => new IsEmriListeSayfasi(
                 servisler.GetRequiredService<IsEmriSorguServisi>(),
                 servisler.GetRequiredService<IsEmriIslemServisi>(),
+                servisler.GetRequiredService<ParcaKullanimServisi>(),
+                servisler.GetRequiredService<HizmetKullanimServisi>(),
+                servisler.GetRequiredService<OdemeServisi>(),
+                servisler.GetRequiredService<KalemSecenekleriServisi>(),
                 servisler.GetRequiredService<KullaniciYonetimServisi>(),
                 servisler.GetRequiredService<IsEmriAcmaServisi>(),
                 servisler.GetRequiredService<MusteriServisi>(),

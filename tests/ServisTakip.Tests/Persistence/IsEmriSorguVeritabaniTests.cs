@@ -262,7 +262,7 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
 
         var d = await o.Sorgu.DetayAsync(o.O1, Gorenin);
 
-        Assert.Equal(4, o.Sayac.Sayi - onceki); // sabit sorgu sayısı: satır başına sorgu yok
+        Assert.Equal(6, o.Sayac.Sayi - onceki); // sabit sorgu sayısı: satır başına sorgu yok
         Assert.Equal((1300m, 800m, 500m), (d.Toplam, d.NetOdenen, d.Bakiye));
         Assert.Equal(("Işık Demir", "5321110001"), (d.MusteriAdSoyad, d.MusteriTelefon));
         Assert.Equal((CihazTuru.Telefon, "Apple", "iPhone"), (d.CihazTuru, d.CihazMarka, d.CihazModel));
@@ -272,6 +272,13 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
         Assert.Equal("Tamer Teknik", d.TeknisyenAdSoyad);
         Assert.Equal("Resp", d.OlusturanAdSoyad);
         Assert.Equal(IsEmriDurumu.Hazir, d.Durum);
+        var parca = Assert.Single(d.Parcalar);
+        Assert.Equal(("Ekran", 1, 1000m, 90), (parca.Ad, parca.Adet, parca.BirimFiyat, parca.GarantiGun));
+        var hizmet = Assert.Single(d.Hizmetler);
+        Assert.Equal(("İşçilik", 300m, 30), (hizmet.Ad, hizmet.Ucret, hizmet.GarantiGun));
+        Assert.Equal([(OdemeTuru.Kapora, 500m), (OdemeTuru.Nihai, 300m)], d.Odemeler.Select(x => (x.Tur, x.Tutar)));
+        Assert.All(d.Odemeler, x => Assert.Equal("Resp", x.KullaniciAdSoyad));
+        Assert.False(d.GarantiGosterilir);
         Assert.Equal(2, d.DurumGecmisi.Count);
         Assert.Equal((null, IsEmriDurumu.Beklemede, "Resp", false), (d.DurumGecmisi[0].EskiDurum, d.DurumGecmisi[0].YeniDurum, d.DurumGecmisi[0].KullaniciAdSoyad, d.DurumGecmisi[0].YoneticiMudahalesi));
         Assert.Equal((IsEmriDurumu.Beklemede, IsEmriDurumu.Hazir, "Admin", true, "test"),
