@@ -67,7 +67,7 @@ Boş bir veritabanına uydurma müşteri, cihaz ve her durumda iş emri yükleme
 dotnet run --project tools/DemoVeri -- --db servis_takip_demo --parola <demo-parolasi>
 ```
 
-Araç `demo.resepsiyon`, `demo.teknisyen1` ve `demo.teknisyen2` hesaplarını verdiğiniz parolayla oluşturur; boş olmayan veritabanına yazmaz. Gerçek yapay zekâ çağrısı yapmaz.
+Araç `resepsiyon1`, `teknisyen1` ve `teknisyen2` hesaplarını verdiğiniz parolayla oluşturur; boş olmayan veritabanına yazmaz. Gerçek yapay zekâ çağrısı yapmaz.
 
 ## Test
 

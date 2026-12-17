@@ -55,10 +55,10 @@ internal sealed class DemoSenaryosu(IServiceProvider sp, AyarlanabilirZaman zama
             return new Oturum(k.Id, k.KullaniciAdi, k.AdSoyad, k.Rol);
         }
 
-        _resp = await Ekle("demo.resepsiyon", "Selin Aydın", Rol.Resepsiyon);
-        _tek1 = await Ekle("demo.teknisyen1", "Kemal Çelik", Rol.Teknisyen);
-        _tek2 = await Ekle("demo.teknisyen2", "Burcu Tan", Rol.Teknisyen);
-        Console.WriteLine("Kullanıcılar: demo.resepsiyon, demo.teknisyen1, demo.teknisyen2 (hepsi aynı demo parolasıyla)");
+        _resp = await Ekle("resepsiyon1", "Selin Aydın", Rol.Resepsiyon);
+        _tek1 = await Ekle("teknisyen1", "Kemal Çelik", Rol.Teknisyen);
+        _tek2 = await Ekle("teknisyen2", "Burcu Tan", Rol.Teknisyen);
+        Console.WriteLine("Kullanıcılar: resepsiyon1, teknisyen1, teknisyen2 (hepsi aynı demo parolasıyla)");
     }
 
     private async Task KatalogKurAsync()

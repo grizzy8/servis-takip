@@ -124,6 +124,9 @@ internal static class Program
 
         // Bağlantı dizesi repoda değil, User Secrets'ta ya da ortam değişkenindedir (G8).
         builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
+        // Ortam değişkeni ve komut satırı User Secrets'tan sonra yeniden eklenir: açıkça verilen değer (örn. demo veritabanı) kazanır.
+        builder.Configuration.AddEnvironmentVariables();
+        builder.Configuration.AddCommandLine(args);
 
         builder.Logging.ClearProviders();
         builder.Logging.AddSerilog(Log.Logger);
