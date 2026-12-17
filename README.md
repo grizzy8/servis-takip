@@ -1,38 +1,85 @@
 # Servis Takip
 
-Telefon ve bilgisayar servisleri için Windows Forms iş emri takip uygulaması.
+Telefon ve bilgisayar servisleri için Windows Forms **iş emri takip uygulaması**. Cihaz kabulünden teslime kadar tüm akışı izler: arıza tespiti, fiyat teklifi, müşteri onayı, parça ve işçilik, ödeme, garanti, raporlar. Arıza şikayetini yapay zekâ ile sınıflandırır (öneri üretir, kararı insan verir).
+
+## Özellikler
+
+- **Müşteri ve cihaz kartları:** telefon numarası normalleştirme ve tekrar uyarısı, IMEI/seri no, `Telefon` ve `Bilgisayar` cihaz türleri.
+- **İş emri akışı:** kabul (kilit/hesap ve veri kaybı onayı, muayene ücreti), teknisyen atama, durum makinesi (Beklemede → İncelemede → Onay Bekliyor → Onarımda → Parça Bekliyor → Hazır → Teslim Edildi; Onarılamadı ve İptal), her geçişin geçmişi, Yönetici müdahalesi (neden zorunlu).
+- **Kalemler ve ücret:** parça (stoktan atomik düşüm), hizmet, kapora/nihai/iade ödemeleri; toplam ve bakiye saklanmaz, formülle hesaplanır. Teslimden sonra kayıt kilitlenir.
+- **Garanti:** parça ve hizmet bazında bitiş tarihi (onarılarak teslim edilmiş iş emrinde).
+- **Yapay zekâ:** arıza metninden kategori önerisi (Google Gemini). Kişisel veriler maskelenir, model yalnızca tanımlı kategorilerden birini ya da "emin değilim" diyebilir; öneri onaylanır ya da düzeltilir. Anahtar yoksa AI kapalıdır ve uygulama normal çalışır.
+- **Yönetim:** parça ve stok (giriş, düzeltme, kritik stok), hizmet kalemleri, kullanıcılar ve roller. Silme yoktur, pasifleştirme vardır.
+- **Belgeler ve raporlar:** kabul fişi (imza alanlı) ve ödeme makbuzu; aylık gelir, açık iş emirleri, en çok kullanılan parçalar (tarih aralıklı, DevExpress önizleme/yazdırma).
+- **Roller:** Resepsiyon, Teknisyen (yalnızca kendi iş emirleri), Yönetici. Yetki asıl olarak servis katmanında denetlenir.
 
 ## Teknolojiler
 
-- C# / .NET 10, Windows Forms (DevExpress arayüz kontrolleri sonradan eklenecek)
-- PostgreSQL 16 (Docker), Entity Framework Core
-- xUnit
-- Yapay zekâ: arıza sınıflandırma (öneri üretir, insan onaylar; kapalıyken uygulama çalışır)
+C# / .NET 10, Windows Forms + DevExpress (WinForms ve Reporting), PostgreSQL 16 (Docker), Entity Framework Core, xUnit, Serilog, BCrypt.
 
-## Katmanlar
+## Mimari
 
 | Proje | Görevi |
 | --- | --- |
-| `ServisTakip.Domain` | Varlıklar, enum'lar, durum sınıfları, `Cihaz` kalıtımı |
-| `ServisTakip.Application` | İş mantığı, arayüzler (`IRepository<T>`, `IAiService`) |
-| `ServisTakip.Infrastructure` | EF Core, `DbContext`, migration'lar, AI sağlayıcısı |
-| `ServisTakip.UI` | Windows Forms arayüzü |
-| `ServisTakip.Tests` | Birim ve entegrasyon testleri |
+| `ServisTakip.Domain` | Varlıklar, enum'lar, **durum deseni** (iş emri durumları), `Cihaz` kalıtımı (`Telefon`, `Bilgisayar`), ücret ve garanti hesapları |
+| `ServisTakip.Application` | Servisler (iş kuralları), depo arayüzleri, `IAiService`, **sunum mantığı** (`Sunum/`: presenter'lar ve görünüm arayüzleri) |
+| `ServisTakip.Infrastructure` | EF Core eşlemeleri ve migration'lar, depolar, Gemini sağlayıcısı, başlangıç verisi |
+| `ServisTakip.UI` | Windows Forms ekranları (yalnızca çizim ve olay iletimi) |
+| `ServisTakip.Tests` | xUnit: birim testleri ve gerçek PostgreSQL üzerinde entegrasyon testleri |
+| `tools/DemoVeri` | Geliştirici aracı: uydurma demo verisi yükler |
+
+Ekranlar MVP düzenindedir: karar veren kod presenter'dadır ve sahte görünümle test edilir, form yalnızca gösterir. Önemli kurallar: alt kayıt yazan işlemler tek transaction'da `IsEmri` satırını kilitleyerek başlar, stok düşümü atomik koşullu güncellemedir, tarih-saat UTC saklanır ve ekranda Türkiye saatiyle gösterilir, para `decimal`'dir.
 
 ## Çalıştırma
 
-Gereksinimler: .NET SDK 10, Docker Desktop.
+Gereksinimler: Windows, .NET SDK 10, Docker Desktop, DevExpress WinForms 26.1 (30 günlük deneme yeterlidir; lisans ya da deneme kurulumu ve NuGet kaynağı DevExpress hesabınızdan yapılır, repoda yoktur).
 
 ```powershell
-# 1. Veritabanı ayarları
-Copy-Item .env.example .env      # sonra .env içindeki parolayı değiştir
-
-# 2. PostgreSQL'i başlat
+# 1. Veritabanı kapsayıcısı (parolayı değiştirin; .env repoya girmez)
+Copy-Item .env.example .env
 docker compose up -d
 
-# 3. Derle ve test et
-dotnet build
+# 2. Tabloları oluştur (bağlantı dizesini kendi değerlerinizle yazın)
+$env:SERVISTAKIP_DB = "Host=localhost;Port=5432;Database=servis_takip;Username=<kullanici>;Password=<parola>"
+dotnet tool restore
+dotnet ef database update --project src/ServisTakip.Infrastructure
+
+# 3. Uygulama ayarları (User Secrets; repoya yazılmaz)
+cd src/ServisTakip.UI
+dotnet user-secrets set "ConnectionStrings:ServisTakip" $env:SERVISTAKIP_DB
+dotnet user-secrets set "Seed:YoneticiKullaniciAdi" "<yonetici-kullanici-adi>"
+dotnet user-secrets set "Seed:YoneticiParola" "<en-az-8-karakter>"
+# İsteğe bağlı: yapay zekâ (yoksa AI kapalı çalışır)
+dotnet user-secrets set "Ai:Gemini:ApiKey" "<gemini-anahtari>"
+cd ../..
+
+# 4. Çalıştır
+dotnet run --project src/ServisTakip.UI
+```
+
+İlk açılışta arıza kategorileri ve yukarıdaki yönetici hesabı oluşturulur. Günlük dosyaları `%LOCALAPPDATA%\ServisTakip\logs` altındadır.
+
+### Demo verisiyle
+
+Boş bir veritabanına uydurma müşteri, cihaz ve her durumda iş emri yüklemek için (1. ve 3. adımdan sonra):
+
+```powershell
+dotnet run --project tools/DemoVeri -- --db servis_takip_demo --parola <demo-parolasi>
+```
+
+Araç `demo.resepsiyon`, `demo.teknisyen1` ve `demo.teknisyen2` hesaplarını verdiğiniz parolayla oluşturur; boş olmayan veritabanına yazmaz. Gerçek yapay zekâ çağrısı yapmaz.
+
+## Test
+
+```powershell
 dotnet test
 ```
 
-Bağlantı dizesi `.env`'den değil, User Secrets'tan okunur (uygulama için ayrı; ayrıntı ilerleyen adımlarda eklenecek).
+Entegrasyon testleri Docker'daki PostgreSQL'e bağlanır (her test kendi geçici veritabanını açar). Domain, uygulama, sunum, eşleme ve veritabanı davranışları test edilir.
+
+## Bilinen sınırlar
+
+- Alan kuralları uluslararası kaynaklarla karşılaştırıldı, Türkiye'deki bir servisle doğrulanmadı. Garanti süreleri gibi değerler koda gömülü değildir, kartlarda tanımlanır.
+- Yapay zekâya giden şikâyet metninde telefon, e-posta ve IMEI maskelenir; serbest metindeki ad-soyad maskelenmez. Gemini ücretsiz katmanında gönderilen metin Google tarafından ürün geliştirmede kullanılabilir; gerçek müşteri bilgisi girilmemelidir.
+- Teknisyen notunun AI ile düzenlenmesi (A3/A4) ve teknisyen performans raporu (R3) yapılmadı.
+- Kabul fişindeki veri kaybı metni genel bir metindir; gerçek kullanımda işletmenin metni konmalıdır.
