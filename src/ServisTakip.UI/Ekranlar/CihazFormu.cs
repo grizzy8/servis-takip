@@ -39,6 +39,7 @@ public sealed class CihazFormu : XtraForm, ICihazFormGorunumu
         _presenter = new CihazFormPresenter(this, servis, musteriId, cihazId, hata => Log.Error(hata, "Cihaz formunda hata"));
 
         Text = cihazId is null ? "Yeni Cihaz" : "Cihazı Düzenle";
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

@@ -99,6 +99,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
             hata => Log.Error(hata, "İş emri detayında hata"));
 
         Text = "İş Emri Detayı";
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

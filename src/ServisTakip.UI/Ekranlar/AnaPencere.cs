@@ -30,6 +30,7 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
         _presenter = new AnaPencerePresenter(this, oturum);
 
         Text = Baslik;
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1000, 640);
         WindowState = FormWindowState.Maximized;

@@ -1,4 +1,6 @@
 using DevExpress.LookAndFeel;
+using System.Drawing;
+using System.Reflection;
 using DevExpress.XtraEditors;
 
 namespace ServisTakip.UI.Ekranlar;
@@ -10,4 +12,22 @@ public static class GorunumAyarlari
     public static void DpiBelirle() => WindowsFormsSettings.SetPerMonitorDpiAware();
 
     public static void TemaUygula() => UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXICompact);
+
+    private static readonly Lazy<Icon?> Simge = new(SimgeyiYukle);
+
+    /// <summary>Pencere ve görev çubuğu simgesini ayarlar (uygulama simgesi exe'ye ve derlemeye gömülüdür).</summary>
+    public static void SimgeUygula(Form form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        if (Simge.Value is { } simge)
+        {
+            form.Icon = simge;
+        }
+    }
+
+    private static Icon? SimgeyiYukle()
+    {
+        using var akim = typeof(GorunumAyarlari).Assembly.GetManifestResourceStream("app.ico");
+        return akim is null ? null : new Icon(akim);
+    }
 }

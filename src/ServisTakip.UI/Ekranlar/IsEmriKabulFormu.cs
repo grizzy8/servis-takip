@@ -71,6 +71,7 @@ public sealed class IsEmriKabulFormu : XtraForm, IIsEmriKabulGorunumu
             this, acma, musteriler, cihazlar, sorgu, oturum, hata => Log.Error(hata, "İş emri kabul formunda hata"));
 
         Text = "Yeni İş Emri";
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

@@ -22,6 +22,7 @@ public sealed class GirdiFormu : XtraForm
     {
         ArgumentNullException.ThrowIfNull(alanlar);
         Text = baslik;
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

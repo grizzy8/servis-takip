@@ -27,6 +27,7 @@ public sealed class MusteriFormu : XtraForm, IMusteriFormGorunumu
         _presenter = new MusteriFormPresenter(this, servis, musteriId, hata => Log.Error(hata, "Müşteri formunda hata"));
 
         Text = musteriId is null ? "Yeni Müşteri" : "Müşteriyi Düzenle";
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

@@ -29,6 +29,7 @@ public sealed class GirisFormu : XtraForm, IGirisGorunumu
         _presenter = new GirisPresenter(this, servis, hata => Log.Warning(hata, "Giriş sırasında hata"));
 
         Text = "Servis Takip - Giriş";
+        GorunumAyarlari.SimgeUygula(this);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
