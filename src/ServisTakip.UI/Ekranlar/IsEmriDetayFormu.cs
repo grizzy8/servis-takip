@@ -41,6 +41,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
     private readonly MemoEdit _bilgi = new() { Dock = DockStyle.Top };
     private readonly IsEmriKalemPaneli _kalemler = new();
     private readonly IsEmriAiPaneli _ai = new();
+    private readonly IsEmriBelgePaneli _belgeler = new();
     private readonly LayoutControl _yerlesim = new() { Dock = DockStyle.Fill };
 
     private readonly ComboBoxEdit _gecis = new();
@@ -107,6 +108,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
 
         _komutDugmeleri = [_durumDegistir, _ata, _tespitKaydet];
         _kalemler.SekmeEkle("Kategori (AI)", _ai);
+        _kalemler.SekmeEkle("Belgeler", _belgeler);
         YerlesimiKur();
         OlaylariBagla();
         Olay.DpiyeGoreBoyutla(this, 1260, 800);
@@ -183,6 +185,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
             _bilgi.Text = BilgiMetni(detay, eylemler.Ai);
             _kalemler.Goster(detay, eylemler, gecmis);
             _ai.Goster(detay, eylemler.Ai);
+            _belgeler.Goster(detay);
 
             DurumPaneliniKur(detay, eylemler);
             AtamaPaneliniKur(detay, eylemler);
