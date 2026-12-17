@@ -36,7 +36,7 @@ public sealed class GirisFormu : XtraForm, IGirisGorunumu
         AcceptButton = _girisDugmesi;
 
         YerlesimiKur();
-        _girisDugmesi.Click += async (_, _) => await _presenter.GirisYapAsync();
+        _girisDugmesi.Click += (_, _) => Olay.Calistir(() => _presenter.GirisYapAsync(), "Giriş");
         // Boyut, formun gerçek ekran ölçeğine (DPI) göre Load'da verilir; içerik ölçeklenirken çerçevenin dar kalmasını önler.
         Load += (_, _) =>
         {

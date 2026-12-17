@@ -139,7 +139,7 @@ internal static class Program
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
             builder.Configuration[TohumSecenekleri.ParolaAnahtari]));
         builder.Services.AddTransient<GirisFormu>();
-        builder.Services.AddSingleton<ISayfaUreticisi, SayfaUreticisi>();
+        builder.Services.AddSingleton<ISayfaUreticisi>(SayfaKayitlari.Olustur);
 
         return builder.Build();
     }

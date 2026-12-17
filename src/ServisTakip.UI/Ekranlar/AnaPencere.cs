@@ -16,8 +16,9 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
     private const string Baslik = "Servis İş Emri Takibi";
 
     private readonly AnaPencerePresenter _presenter;
+    private readonly Oturum _oturum;
     private readonly ISayfaUreticisi _sayfalar;
-    private readonly AccordionControl _menu = new() { Dock = DockStyle.Left, Width = 280 };
+    private readonly AccordionControl _menu = new() { Dock = DockStyle.Left, Width = 280, Tag = new Boyut(Genislik: 280) };
     private readonly PanelControl _icerik = new() { Dock = DockStyle.Fill, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
     private readonly LabelControl _kullaniciEtiketi = new();
     private readonly SimpleButton _cikisDugmesi = new() { Text = "Çıkış" };
@@ -25,6 +26,7 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
     public AnaPencere(Oturum oturum, ISayfaUreticisi sayfalar)
     {
         _sayfalar = sayfalar ?? throw new ArgumentNullException(nameof(sayfalar));
+        _oturum = oturum ?? throw new ArgumentNullException(nameof(oturum));
         _presenter = new AnaPencerePresenter(this, oturum);
 
         Text = Baslik;
@@ -44,6 +46,7 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
             }
         };
         _cikisDugmesi.Click += (_, _) => CikisOnayiIste();
+        Load += (_, _) => Olay.OlcekleriUygula(this);
         Shown += (_, _) => _presenter.Baslat();
     }
 
@@ -68,7 +71,7 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
 
     public void SayfaGoster(MenuOgesi oge)
     {
-        var yeni = _sayfalar.Uret(oge);
+        var yeni = _sayfalar.Uret(oge, _oturum);
         yeni.Dock = DockStyle.Fill;
 
         var eskiler = _icerik.Controls.Cast<Control>().ToList();
@@ -102,11 +105,11 @@ public sealed class AnaPencere : XtraForm, IAnaPencereGorunumu
 
     private void YerlesimiKur()
     {
-        var ust = new PanelControl { Dock = DockStyle.Top, Height = 48 };
-        _kullaniciEtiketi.Location = new Point(16, 15);
-        _cikisDugmesi.Size = new Size(96, 30);
+        var ust = new PanelControl { Dock = DockStyle.Top, Height = 48, Tag = new Boyut(Yukseklik: 48) };
+        _kullaniciEtiketi.Tag = new Boyut(X: 16, Y: 15);
+        _cikisDugmesi.Tag = new Boyut(96, 30, Y: 9);
         _cikisDugmesi.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _cikisDugmesi.Location = new Point(ust.Width - _cikisDugmesi.Width - 16, 9);
+        ust.Resize += (_, _) => _cikisDugmesi.Left = ust.ClientSize.Width - _cikisDugmesi.Width - Olay.Px(ust, 16);
         ust.Controls.Add(_kullaniciEtiketi);
         ust.Controls.Add(_cikisDugmesi);
 

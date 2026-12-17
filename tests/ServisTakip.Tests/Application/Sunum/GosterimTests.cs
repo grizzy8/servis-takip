@@ -1,0 +1,63 @@
+using ServisTakip.Application.Sunum;
+using ServisTakip.Domain.Enums;
+
+namespace ServisTakip.Tests.Application.Sunum;
+
+public class GosterimTests
+{
+    [Theory]
+    [InlineData(IsEmriDurumu.Beklemede, "Beklemede")]
+    [InlineData(IsEmriDurumu.Incelemede, "İncelemede")]
+    [InlineData(IsEmriDurumu.OnayBekliyor, "Onay Bekliyor")]
+    [InlineData(IsEmriDurumu.Onarimda, "Onarımda")]
+    [InlineData(IsEmriDurumu.ParcaBekliyor, "Parça Bekliyor")]
+    [InlineData(IsEmriDurumu.Hazir, "Hazır")]
+    [InlineData(IsEmriDurumu.TeslimEdildi, "Teslim Edildi")]
+    [InlineData(IsEmriDurumu.Onarilamadi, "Onarılamadı")]
+    [InlineData(IsEmriDurumu.Iptal, "İptal")]
+    public void DurumAdi_usesTurkishNamesFromGlossary(IsEmriDurumu durum, string beklenen) =>
+        Assert.Equal(beklenen, Gosterim.DurumAdi(durum));
+
+    [Fact]
+    public void DurumAdi_coversEveryEnumValueWithDistinctNames()
+    {
+        var adlar = Enum.GetValues<IsEmriDurumu>().Select(Gosterim.DurumAdi).ToList();
+
+        Assert.Equal(adlar.Count, adlar.Distinct().Count());
+        Assert.All(adlar, a => Assert.False(string.IsNullOrWhiteSpace(a)));
+    }
+
+    [Theory]
+    [InlineData(CihazTuru.Telefon, "Telefon")]
+    [InlineData(CihazTuru.Bilgisayar, "Bilgisayar")]
+    public void CihazTuruAdi_isTurkish(CihazTuru tur, string beklenen) => Assert.Equal(beklenen, Gosterim.CihazTuruAdi(tur));
+
+    [Theory]
+    [InlineData("1234.5", "1.234,50 ₺")]
+    [InlineData("0", "0,00 ₺")]
+    [InlineData("-15.255", "-15,26 ₺")]
+    public void Para_usesTurkishFormatRegardlessOfCurrentCulture(string tutar, string beklenen)
+    {
+        var onceki = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            Assert.Equal(beklenen, Gosterim.Para(decimal.Parse(tutar, System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = onceki;
+        }
+    }
+
+    [Fact]
+    public void Tarih_convertsUtcToTurkeyLocalTime()
+    {
+        var utc = new DateTime(2026, 12, 1, 21, 30, 0, DateTimeKind.Utc);
+
+        Assert.Equal("02.12.2026 00:30", Gosterim.Tarih(utc));
+    }
+
+    [Fact]
+    public void Tarih_nullShowsDash() => Assert.Equal("-", Gosterim.Tarih(null));
+}

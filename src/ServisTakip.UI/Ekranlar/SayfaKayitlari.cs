@@ -1,0 +1,20 @@
+using Microsoft.Extensions.DependencyInjection;
+using ServisTakip.Application.Cihazlar;
+using ServisTakip.Application.IsEmirleri;
+using ServisTakip.Application.Musteriler;
+using ServisTakip.Application.Yonetim;
+
+namespace ServisTakip.UI.Ekranlar;
+
+/// <summary>Menü kodu → gerçek ekran eşlemesi. Yeni bir ekran (E3-E7) eklemek buraya bir <c>Kaydet</c> satırı eklemektir.</summary>
+internal static class SayfaKayitlari
+{
+    public static ISayfaUreticisi Olustur(IServiceProvider servisler) =>
+        new SayfaUreticisi()
+            .Kaydet("musteriler", oturum => new MusteriSayfasi(
+                servisler.GetRequiredService<MusteriServisi>(),
+                servisler.GetRequiredService<CihazServisi>(),
+                servisler.GetRequiredService<KayitDurumServisi>(),
+                servisler.GetRequiredService<IsEmriSorguServisi>(),
+                oturum));
+}
