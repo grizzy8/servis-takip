@@ -42,6 +42,7 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
         public required int O3 { get; init; }
         public required int MusteriA { get; init; }
         public required int TeknisyenId { get; init; }
+        public required int KategoriId { get; init; }
     }
 
     private async Task<Ortam> KurAsync()
@@ -105,6 +106,16 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
         // O2: yerel 15 Haziran 13:00, teknisyensiz, Beklemede, bilgisayar.
         zaman.Simdi = new DateTime(2026, 6, 15, 10, 0, 0, DateTimeKind.Utc);
         var o2 = (await acma.AcAsync(new IsEmriAcmaIstegi(pc.Id, "Açılmıyor", true, true, 0m, false), resp)).IsEmri.Id;
+        var kategori = new ArizaKategorisi("Anakart", 4);
+        await using (var baglam = fabrika.CreateDbContext())
+        {
+            baglam.ArizaKategorileri.Add(kategori);
+            await baglam.SaveChangesAsync();
+            var isEmri = await baglam.IsEmirleri.SingleAsync(i => i.Id == o2);
+            isEmri.AiSonucuKaydet(AiSonucDurumu.Onerildi, kategori.Id);
+            isEmri.OnayliKategoriBelirle(kategori.Id);
+            await baglam.SaveChangesAsync();
+        }
 
         // O3: yerel 16 Haziran, teknisyenli, Iptal, muayene 150 alinir.
         zaman.Simdi = new DateTime(2026, 6, 16, 10, 0, 0, DateTimeKind.Utc);
@@ -121,6 +132,7 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
             O3 = o3,
             MusteriA = a.Id,
             TeknisyenId = teknisyen.Id,
+            KategoriId = kategori.Id,
         };
     }
 
@@ -300,6 +312,18 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
         Assert.Equal("PC-77", d.SeriNo, ignoreCase: true);
         Assert.Null(d.OncekiIsEmriNo);
         Assert.Equal((0m, 0m, 0m), (d.Toplam, d.NetOdenen, d.Bakiye));
+    }
+
+    [Fact]
+    public async Task Detay_returnsStoredAiResultAndApprovedCategory()
+    {
+        var o = await KurAsync();
+
+        var ai = await o.Sorgu.DetayAsync(o.O2, Gorenin);
+        var aiYok = await o.Sorgu.DetayAsync(o.O1, Gorenin);
+
+        Assert.Equal((AiSonucDurumu.Onerildi, o.KategoriId, o.KategoriId), (ai.AiDurum, ai.AiOnerilenKategoriId, ai.OnayliKategoriId));
+        Assert.Equal((AiSonucDurumu.Cagrilmadi, null, null), (aiYok.AiDurum, aiYok.AiOnerilenKategoriId, aiYok.OnayliKategoriId));
     }
 
     [Fact]

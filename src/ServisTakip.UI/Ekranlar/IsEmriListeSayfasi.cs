@@ -6,6 +6,7 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using Serilog;
 using ServisTakip.Application.Cihazlar;
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Musteriler;
@@ -37,6 +38,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     private readonly HizmetKullanimServisi _hizmetIslem;
     private readonly OdemeServisi _odeme;
     private readonly KalemSecenekleriServisi _secenekler;
+    private readonly AiOneriServisi _aiOneri;
+    private readonly KategoriBilgiServisi _kategoriBilgi;
     private readonly KullaniciYonetimServisi _kullanicilar;
     private readonly Oturum _oturum;
 
@@ -68,6 +71,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         HizmetKullanimServisi hizmetIslem,
         OdemeServisi odeme,
         KalemSecenekleriServisi secenekler,
+        AiOneriServisi aiOneri,
+        KategoriBilgiServisi kategoriBilgi,
         KullaniciYonetimServisi kullanicilar,
         IsEmriAcmaServisi acma,
         MusteriServisi musteriler,
@@ -80,6 +85,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _hizmetIslem = hizmetIslem ?? throw new ArgumentNullException(nameof(hizmetIslem));
         _odeme = odeme ?? throw new ArgumentNullException(nameof(odeme));
         _secenekler = secenekler ?? throw new ArgumentNullException(nameof(secenekler));
+        _aiOneri = aiOneri ?? throw new ArgumentNullException(nameof(aiOneri));
+        _kategoriBilgi = kategoriBilgi ?? throw new ArgumentNullException(nameof(kategoriBilgi));
         _kullanicilar = kullanicilar ?? throw new ArgumentNullException(nameof(kullanicilar));
         _acma = acma ?? throw new ArgumentNullException(nameof(acma));
         _musteriler = musteriler ?? throw new ArgumentNullException(nameof(musteriler));
@@ -226,7 +233,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
 
     public bool DetayFormunuAc(int isEmriId)
     {
-        using var form = new IsEmriDetayFormu(isEmriId, _sorgu, _islem, _parcaIslem, _hizmetIslem, _odeme, _secenekler, _kullanicilar, _oturum);
+        using var form = new IsEmriDetayFormu(isEmriId, _sorgu, _islem, _parcaIslem, _hizmetIslem, _odeme, _secenekler, _aiOneri, _kategoriBilgi, _kullanicilar, _oturum);
         Olay.Modal(() => form.ShowDialog(FindForm()));
         return form.Degisti;
     }

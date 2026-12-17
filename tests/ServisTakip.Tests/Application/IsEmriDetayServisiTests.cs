@@ -38,7 +38,10 @@ public class IsEmriDetayServisiTests
         bool muayeneAlinir = false,
         decimal muayene = 0m,
         DateTime? teslim = null,
-        int parcaGaranti = 90) =>
+        int parcaGaranti = 90,
+        AiSonucDurumu aiDurum = AiSonucDurumu.Cagrilmadi,
+        int? aiOnerilen = null,
+        int? onayli = null) =>
         new(
             Id: 42, IsEmriNo: "2026-000042", Durum: durum, Sonuc: sonuc,
             AcilisTarihi: new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc), TeslimTarihi: teslim,
@@ -59,7 +62,8 @@ public class IsEmriDetayServisiTests
             DurumGecmisi:
             [
                 new DurumGecmisiSatiri(null, IsEmriDurumu.Beklemede, "Recep Siyon", new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc), false, null),
-            ]);
+            ],
+            AiDurum: aiDurum, AiOnerilenKategoriId: aiOnerilen, OnayliKategoriId: onayli);
 
     [Fact]
     public async Task Detay_computesTotalNetPaidAndBalanceWithTheSingleFormula()
@@ -83,6 +87,16 @@ public class IsEmriDetayServisiTests
 
         Assert.Equal(150m, d.Toplam);
         Assert.Equal(150m, d.Bakiye);
+    }
+
+    [Fact]
+    public async Task Detay_copiesAiResultAndApprovedCategory()
+    {
+        var servis = new IsEmriSorguServisi(new SahteDeposu(Ham(aiDurum: AiSonucDurumu.Onerildi, aiOnerilen: 3, onayli: 4)));
+
+        var d = await servis.DetayAsync(42, Resepsiyon);
+
+        Assert.Equal((AiSonucDurumu.Onerildi, 3, 4), (d.AiDurum, d.AiOnerilenKategoriId, d.OnayliKategoriId));
     }
 
     [Fact]

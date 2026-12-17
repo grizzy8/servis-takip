@@ -123,7 +123,8 @@ public sealed class EfIsEmriSorguDeposu(IDbContextFactory<ServisTakipDbContext> 
             x.ArizaSikayeti, x.Aksesuarlar, x.OnDurum, x.KilitHesapOnayi, x.VeriKaybiOnayi,
             x.ArizaTespiti, x.TahminiUcret, x.MuayeneUcretiAlinir, x.MuayeneUcreti,
             x.OncekiIsEmriId, ana.OncekiNo,
-            parcalar, hizmetler, odemeler, gecmis);
+            parcalar, hizmetler, odemeler, gecmis,
+            x.AiSonucDurumu, x.AiOnerilenKategoriId, x.OnayliKategoriId);
     }
 
     private static IQueryable<IsEmri> Filtrele(ServisTakipDbContext baglam, IsEmriListeSorgusu s)

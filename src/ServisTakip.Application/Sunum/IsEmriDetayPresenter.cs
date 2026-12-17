@@ -1,3 +1,4 @@
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Yonetim;
@@ -7,7 +8,7 @@ using ServisTakip.Domain.Enums;
 namespace ServisTakip.Application.Sunum;
 
 /// <summary>
-/// İş emri detay penceresinin mantığı (I2, I3, I5, I8, P3-P4, H2, O3): detayı, geçmişi, parça/hizmet/ödeme kalemlerini
+/// İş emri detay penceresinin mantığı (I2, I3, I5, I8, P3-P4, H2, O3, A1-A2): detayı, geçmişi, parça/hizmet/ödeme kalemlerini
 /// gösterir; durum değiştirme, teknisyen atama, arıza tespiti ve kalem komutlarını yürütür. Kurallar <see cref="IsEmriIslemServisi"/> ve domain'dedir; burada yalnızca
 /// "rolüne ve durumuna göre hangi eylemler sunulur" kararı ve görünüm koordinasyonu vardır. Görünümden gelen seçim
 /// güvenilmez: yalnızca sunulan geçişler kabul edilir, ekranda kalmış alakasız girişler servise gönderilmez.
@@ -22,10 +23,14 @@ public sealed class IsEmriDetayPresenter(
     HizmetKullanimServisi hizmetIslem,
     OdemeServisi odeme,
     KalemSecenekleriServisi secenekler,
+    AiOneriServisi ai,
+    KategoriBilgiServisi kategoriBilgi,
     KullaniciYonetimServisi kullanicilar,
     Oturum oturum,
     Action<Exception>? gunluk = null)
 {
+    private const string YuklenemediMesaji = "İş emri yüklenemedi; pencereyi kapatıp yeniden açın.";
+
     private DetayEylemleri? _eylemler;
     private int _yukleSurumu;
     private bool _mesgul;
@@ -59,7 +64,7 @@ public sealed class IsEmriDetayPresenter(
     {
         if (_eylemler is null)
         {
-            gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+            gorunum.HataGoster(YuklenemediMesaji);
             return;
         }
 
@@ -77,7 +82,7 @@ public sealed class IsEmriDetayPresenter(
     {
         if (_eylemler is null)
         {
-            gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+            gorunum.HataGoster(YuklenemediMesaji);
             return;
         }
 
@@ -89,7 +94,7 @@ public sealed class IsEmriDetayPresenter(
     {
         if (_eylemler is null)
         {
-            gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+            gorunum.HataGoster(YuklenemediMesaji);
             return;
         }
 
@@ -141,7 +146,7 @@ public sealed class IsEmriDetayPresenter(
         {
             if (_eylemler is null)
             {
-                gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+                gorunum.HataGoster(YuklenemediMesaji);
                 return;
             }
 
@@ -156,7 +161,7 @@ public sealed class IsEmriDetayPresenter(
         {
             if (_eylemler is null)
             {
-                gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+                gorunum.HataGoster(YuklenemediMesaji);
                 return;
             }
 
@@ -167,6 +172,56 @@ public sealed class IsEmriDetayPresenter(
             }
 
             await islem(gorunum.KalemKilitNedeni, ct);
+            await DegistiVeYenileAsync(ct);
+        });
+
+    /// <summary>Arıza şikayetinden AI kategori önerisi alır (A1). Sonuç ekrana yeniden yüklemeyle yansır.</summary>
+    public Task AiOneriAlAsync(CancellationToken ct = default) =>
+        KomutCalistirAsync(async () =>
+        {
+            if (_eylemler is null)
+            {
+                gorunum.HataGoster(YuklenemediMesaji);
+                return;
+            }
+
+            if (!_eylemler.Ai.Degistirilebilir)
+            {
+                gorunum.HataGoster("Bu iş emri için AI önerisi alınamaz.");
+                return;
+            }
+
+            if (!_eylemler.Ai.AiEtkin)
+            {
+                gorunum.HataGoster(ArizaSiniflandirmaServisi.KapaliMesaji);
+                return;
+            }
+
+            var sonuc = await ai.OneriAlAsync(isEmriId, oturum, ct);
+            await DegistiVeYenileAsync(ct);
+            if (sonuc.Durum == AiSonucDurumu.Kapali && sonuc.Mesaj is { } mesaj)
+            {
+                gorunum.HataGoster(mesaj);
+            }
+        });
+
+    /// <summary>Kullanıcının onayladığı ya da düzelttiği kategoriyi kaydeder (A2); AI kapalıyken de çalışır.</summary>
+    public Task KategoriOnaylaAsync(int kategoriId, CancellationToken ct = default) =>
+        KomutCalistirAsync(async () =>
+        {
+            if (_eylemler is null)
+            {
+                gorunum.HataGoster(YuklenemediMesaji);
+                return;
+            }
+
+            if (!_eylemler.Ai.Degistirilebilir)
+            {
+                gorunum.HataGoster("Bu iş emri için kategori onaylanamaz.");
+                return;
+            }
+
+            await ai.KategoriOnaylaAsync(isEmriId, kategoriId, oturum, ct);
             await DegistiVeYenileAsync(ct);
         });
 
@@ -191,7 +246,9 @@ public sealed class IsEmriDetayPresenter(
         var tespit = tespitYetkisi && detay.Durum != IsEmriDurumu.Beklemede && (!kilitli || rol == Rol.Yonetici);
 
         var kalem = await KalemEylemleriniBelirleAsync(rol, kendiIsEmri, kilitli, ct);
-        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli, kalem);
+        // Teknisyenin yalnızca kendi iş emrini açabilmesini servis zaten denetler; teslim edilmiş iş emri salt okunurdur.
+        var aiEylemleri = new AiEylemleri(ai.Etkin, detay.Durum != IsEmriDurumu.TeslimEdildi, await kategoriBilgi.ListeleAsync(ct));
+        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli, kalem, aiEylemleri);
     }
 
     private async Task<KalemEylemleri> KalemEylemleriniBelirleAsync(Rol rol, bool kendiIsEmri, bool kilitli, CancellationToken ct)

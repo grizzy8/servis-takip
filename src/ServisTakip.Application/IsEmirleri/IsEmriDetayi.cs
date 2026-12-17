@@ -41,7 +41,10 @@ public sealed record IsEmriDetayi(
     IReadOnlyList<HizmetSatiri> Hizmetler,
     IReadOnlyList<OdemeSatiri> Odemeler,
     bool GarantiGosterilir,
-    IReadOnlyList<DurumGecmisiSatiri> DurumGecmisi)
+    IReadOnlyList<DurumGecmisiSatiri> DurumGecmisi,
+    AiSonucDurumu AiDurum,
+    int? AiOnerilenKategoriId,
+    int? OnayliKategoriId)
 {
     internal static IsEmriDetayi Olustur(
         IsEmriDetayHam h, decimal toplam, decimal netOdenen,
@@ -51,5 +54,6 @@ public sealed record IsEmriDetayi(
         h.TeknisyenId, h.TeknisyenAdSoyad, h.OlusturanAdSoyad, h.ArizaSikayeti, h.Aksesuarlar, h.OnDurum,
         h.KilitHesapOnayi, h.VeriKaybiOnayi, h.ArizaTespiti, h.TahminiUcret, h.MuayeneUcretiAlinir, h.MuayeneUcreti,
         h.OncekiIsEmriId, h.OncekiIsEmriNo, toplam, netOdenen, toplam - netOdenen,
-        parcalar, hizmetler, h.Odemeler, garantiGosterilir, h.DurumGecmisi);
+        parcalar, hizmetler, h.Odemeler, garantiGosterilir, h.DurumGecmisi,
+        h.AiDurum, h.AiOnerilenKategoriId, h.OnayliKategoriId);
 }

@@ -17,6 +17,9 @@ public sealed class AiOneriServisi(
     IRepository<ArizaKategorisi> kategoriler,
     IKilitliIsEmriCalistirici calistirici)
 {
+    /// <summary>AI sağlayıcısı yapılandırılmış mı (A5).</summary>
+    public bool Etkin => siniflandirma.Etkin;
+
     private sealed record Anlik(string Sikayet, AiSonucDurumu Durum, int? KategoriId);
 
     /// <summary>

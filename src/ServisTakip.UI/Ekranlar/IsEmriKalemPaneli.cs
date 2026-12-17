@@ -114,6 +114,14 @@ public sealed class IsEmriKalemPaneli : XtraUserControl
         }
     }
 
+    /// <summary>Panel dışında tanımlı bir içeriği (örn. kategori/AI) aynı sekme çubuğuna ekler.</summary>
+    public void SekmeEkle(string baslik, Control icerik)
+    {
+        var sayfa = new XtraTabPage { Text = baslik };
+        sayfa.Controls.Add(icerik);
+        _sekmeler.TabPages.Add(sayfa);
+    }
+
     public void Goster(IsEmriDetayi detay, DetayEylemleri eylemler, IReadOnlyList<GecmisSatiri> gecmis)
     {
         var kalem = eylemler.Kalem;

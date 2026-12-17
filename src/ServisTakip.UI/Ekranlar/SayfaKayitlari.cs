@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.Cihazlar;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Musteriler;
@@ -24,6 +25,8 @@ internal static class SayfaKayitlari
                 servisler.GetRequiredService<HizmetKullanimServisi>(),
                 servisler.GetRequiredService<OdemeServisi>(),
                 servisler.GetRequiredService<KalemSecenekleriServisi>(),
+                servisler.GetRequiredService<AiOneriServisi>(),
+                servisler.GetRequiredService<KategoriBilgiServisi>(),
                 servisler.GetRequiredService<KullaniciYonetimServisi>(),
                 servisler.GetRequiredService<IsEmriAcmaServisi>(),
                 servisler.GetRequiredService<MusteriServisi>(),

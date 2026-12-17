@@ -8,6 +8,7 @@ using DevExpress.XtraGrid.Views.Grid;
 using DevExpress.XtraLayout;
 using DevExpress.XtraLayout.Utils;
 using Serilog;
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Sunum;
@@ -39,6 +40,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
     private readonly LabelControl _ozet = new() { Text = " " };
     private readonly MemoEdit _bilgi = new() { Dock = DockStyle.Top };
     private readonly IsEmriKalemPaneli _kalemler = new();
+    private readonly IsEmriAiPaneli _ai = new();
     private readonly LayoutControl _yerlesim = new() { Dock = DockStyle.Fill };
 
     private readonly ComboBoxEdit _gecis = new();
@@ -86,11 +88,13 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         HizmetKullanimServisi hizmetIslem,
         OdemeServisi odeme,
         KalemSecenekleriServisi secenekler,
+        AiOneriServisi aiOneri,
+        KategoriBilgiServisi kategoriBilgi,
         KullaniciYonetimServisi kullanicilar,
         Oturum oturum)
     {
         _presenter = new IsEmriDetayPresenter(
-            this, isEmriId, sorgu, islem, parcaIslem, hizmetIslem, odeme, secenekler, kullanicilar, oturum,
+            this, isEmriId, sorgu, islem, parcaIslem, hizmetIslem, odeme, secenekler, aiOneri, kategoriBilgi, kullanicilar, oturum,
             hata => Log.Error(hata, "İş emri detayında hata"));
 
         Text = "İş Emri Detayı";
@@ -102,6 +106,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         CancelButton = _kapat;
 
         _komutDugmeleri = [_durumDegistir, _ata, _tespitKaydet];
+        _kalemler.SekmeEkle("Kategori (AI)", _ai);
         YerlesimiKur();
         OlaylariBagla();
         Olay.DpiyeGoreBoyutla(this, 1260, 800);
@@ -161,6 +166,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
             }
 
             _kalemler.Mesgul = value;
+            _ai.Mesgul = value;
             UseWaitCursor = value;
         }
     }
@@ -174,8 +180,9 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
             _baslik.Text = BaslikMetni(detay);
             _ozet.Text = $"{detay.MusteriAdSoyad}  ·  {Gosterim.CihazTuruAdi(detay.CihazTuru)} {detay.CihazMarka} {detay.CihazModel}"
                 + $"\nTeknisyen: {detay.TeknisyenAdSoyad ?? "atanmadı"}  ·  Açılış: {Gosterim.Tarih(detay.AcilisTarihi)}";
-            _bilgi.Text = BilgiMetni(detay);
+            _bilgi.Text = BilgiMetni(detay, eylemler.Ai);
             _kalemler.Goster(detay, eylemler, gecmis);
+            _ai.Goster(detay, eylemler.Ai);
 
             DurumPaneliniKur(detay, eylemler);
             AtamaPaneliniKur(detay, eylemler);
@@ -209,7 +216,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         return $"{d.IsEmriNo}  ·  {Gosterim.DurumAdi(d.Durum)}{sonuc}";
     }
 
-    private static string BilgiMetni(IsEmriDetayi d)
+    private static string BilgiMetni(IsEmriDetayi d, AiEylemleri ai)
     {
         var yazi = new StringBuilder();
         yazi.AppendLine($"Müşteri: {d.MusteriAdSoyad}  ({d.MusteriTelefon})");
@@ -223,6 +230,9 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         yazi.AppendLine($"Açan: {d.OlusturanAdSoyad}  ·  Teslim: {Gosterim.Tarih(d.TeslimTarihi)}");
         yazi.AppendLine();
         yazi.AppendLine($"Şikayet: {d.ArizaSikayeti}");
+        var oneri = ai.Kategoriler.FirstOrDefault(k => k.Id == d.AiOnerilenKategoriId)?.Ad;
+        var onayli = ai.Kategoriler.FirstOrDefault(k => k.Id == d.OnayliKategoriId)?.Ad;
+        yazi.AppendLine($"Kategori: {onayli ?? "onaylanmadı"}  ·  {Gosterim.AiDurumMetni(d.AiDurum, oneri)}");
         yazi.AppendLine($"Aksesuar: {d.Aksesuarlar ?? "-"}");
         yazi.AppendLine($"Ön durum: {d.OnDurum ?? "-"}");
         yazi.AppendLine($"Kilit/hesap onayı: {(d.KilitHesapOnayi ? "alındı" : "yok")}  ·  Veri kaybı bilgilendirmesi: {(d.VeriKaybiOnayi ? "yapıldı" : "yok")}");
@@ -320,6 +330,8 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         _kalemler.HizmetKaldirIstendi += id => Olay.Calistir(() => _presenter.HizmetKaldirAsync(id), "Hizmet kaldırma");
         _kalemler.OdemeEkleIstendi += (tur, yontem, tutar, not) =>
             Olay.Calistir(() => _presenter.OdemeEkleAsync(tur, yontem, tutar, not), "Ödeme kaydı");
+        _ai.AiOneriIstendi += () => Olay.Calistir(() => _presenter.AiOneriAlAsync(), "AI önerisi alma");
+        _ai.KategoriOnayIstendi += id => Olay.Calistir(() => _presenter.KategoriOnaylaAsync(id), "Kategori onaylama");
         _durumDegistir.Click += (_, _) => Olay.Calistir(() => _presenter.DurumDegistirAsync(), "Durum değiştirme");
         _tespitKaydet.Click += (_, _) => Olay.Calistir(() => _presenter.TespitKaydetAsync(), "Arıza tespiti kaydı");
         _ata.Click += (_, _) =>

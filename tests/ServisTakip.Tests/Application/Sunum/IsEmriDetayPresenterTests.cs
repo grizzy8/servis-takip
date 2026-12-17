@@ -1,3 +1,4 @@
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Sunum;
@@ -105,7 +106,8 @@ public class IsEmriDetayPresenterTests
                 [.. parcalar.Select(p => new ParcaSatiri(p.Id, p.ParcaId, parcaKatalogu.Liste.Single(x => x.Id == p.ParcaId).Ad, p.Adet, p.BirimFiyat, p.GarantiGun, p.EklenmeTarihi))],
                 [.. hizmetler.Select(h => new HizmetSatiri(h.Id, h.HizmetKalemiId, hizmetKatalogu.Liste.Single(x => x.Id == h.HizmetKalemiId).Ad, h.Ucret, h.GarantiGun, h.EklenmeTarihi))],
                 [.. odemeler.Select(o => new OdemeSatiri(o.Id, o.Tur, o.Yontem, o.Tutar, o.Tarih, "K" + o.KullaniciId, o.Not))],
-                gecmis));
+                gecmis,
+                isEmri.AiSonucDurumu, isEmri.AiOnerilenKategoriId, isEmri.OnayliKategoriId));
         }
     }
 
@@ -164,6 +166,9 @@ public class IsEmriDetayPresenterTests
         public List<Odeme> Odemeler { get; } = [];
         public SahteParcaKatalogu ParcaKatalogu { get; } = new();
         public SahteHizmetKatalogu HizmetKatalogu { get; } = new();
+        public SahteKategoriKatalogu Kategoriler { get; } = new();
+        public SahteKategoriParcaEslemeleri Eslemeler { get; } = new();
+        public SahteAiSaglayici Ai { get; } = new();
         public List<Exception> Gunluk { get; } = [];
         public IsEmriDetayPresenter Presenter { get; }
 
@@ -190,6 +195,13 @@ public class IsEmriDetayPresenterTests
                 Parcalar.Add(satir);
             }
 
+            // Kategoriler: 1 Ekran (3 saat; LCD, Cam), 2 Batarya (1 saat), 3 Eski (pasif)
+            var ekranKategorisi = Kategoriler.Tohumla("Ekran", 3);
+            Kategoriler.Tohumla("Batarya", 1);
+            Kategoriler.Tohumla("Eski", aktif: false);
+            Eslemeler.Tohumla(ekranKategorisi.Id, "LCD");
+            Eslemeler.Tohumla(ekranKategorisi.Id, "Cam");
+
             Duruma(IsEmri, durum);
 
             var kullanicilar = new SahteKullaniciYonetimDeposu();
@@ -211,6 +223,8 @@ public class IsEmriDetayPresenterTests
                 new HizmetKullanimServisi(Calistirici, zaman),
                 new OdemeServisi(Calistirici, zaman),
                 new KalemSecenekleriServisi(ParcaKatalogu, HizmetKatalogu),
+                new AiOneriServisi(new ArizaSiniflandirmaServisi(Ai), Kategoriler, Calistirici),
+                new KategoriBilgiServisi(Kategoriler, Eslemeler),
                 yonetim, oturum, Gunluk.Add);
         }
 
@@ -873,6 +887,217 @@ public class IsEmriDetayPresenterTests
         o.Gorunum.KalemKilitNedeni = "Unutulan işçilik eklendi";
         await o.Presenter.HizmetEkleAsync(1, null);
         Assert.Single(o.Hizmetler);
+    }
+
+    // ---------- AI önerisi ve kategori (E6) ----------
+
+    [Fact]
+    public async Task Yukle_aiPanel_listsCategoriesWithHoursAndPartTypesAndFlagsPassiveOnes()
+    {
+        var o = new Ortam(Yonetici);
+
+        await o.Presenter.YukleAsync();
+
+        var ai = o.Gorunum.Son.Eylemler.Ai;
+        Assert.True(ai.AiEtkin);
+        Assert.True(ai.Degistirilebilir);
+        Assert.Equal([("Batarya", 1, true), ("Ekran", 3, true), ("Eski", 2, false)], ai.Kategoriler.Select(k => (k.Ad, k.TahminiSureSaat, k.Aktif)));
+        Assert.Equal(["Cam", "LCD"], ai.Kategoriler.Single(k => k.Ad == "Ekran").ParcaTurleri);
+        Assert.Equal((AiSonucDurumu.Cagrilmadi, null, null), (o.Gorunum.Son.Detay.AiDurum, o.Gorunum.Son.Detay.AiOnerilenKategoriId, o.Gorunum.Son.Detay.OnayliKategoriId));
+    }
+
+    [Theory]
+    [InlineData(Rol.Yonetici, true)]
+    [InlineData(Rol.Resepsiyon, true)]
+    [InlineData(Rol.Teknisyen, true)]
+    public async Task Yukle_aiPanel_isChangeableForEveryRoleOnAnOpenOwnedOrder(Rol rol, bool beklenen)
+    {
+        var oturum = rol switch { Rol.Yonetici => Yonetici, Rol.Resepsiyon => Resepsiyon, _ => Teknisyen };
+        var o = new Ortam(oturum, IsEmriDurumu.Onarimda);
+
+        await o.Presenter.YukleAsync();
+
+        Assert.Equal(beklenen, o.Gorunum.Son.Eylemler.Ai.Degistirilebilir);
+    }
+
+    [Fact]
+    public async Task Yukle_aiPanel_deliveredOrderIsReadOnly()
+    {
+        var o = new Ortam(Yonetici, IsEmriDurumu.TeslimEdildi);
+
+        await o.Presenter.YukleAsync();
+
+        Assert.False(o.Gorunum.Son.Eylemler.Ai.Degistirilebilir);
+    }
+
+    [Fact]
+    public async Task Yukle_aiProviderNotConfigured_panelReportsDisabled()
+    {
+        var o = new Ortam(Yonetici);
+        o.Ai.Etkin = false;
+
+        await o.Presenter.YukleAsync();
+
+        Assert.False(o.Gorunum.Son.Eylemler.Ai.AiEtkin);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_suggestsCategoryAndKeepsTheFirstSuggestionOnTheOrder()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        var d = o.Gorunum.Son.Detay;
+        Assert.Equal((AiSonucDurumu.Onerildi, 1, null), (d.AiDurum, d.AiOnerilenKategoriId, d.OnayliKategoriId));
+        Assert.Equal(1, o.Ai.CagriSayisi);
+        Assert.Empty(o.Gorunum.Hatalar);
+        Assert.Equal(1, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_modelNotSure_recordsNotSureWithoutCategory()
+    {
+        var o = new Ortam(Resepsiyon);
+        o.Ai.Cevap = """{"kategori":"EMIN_DEGIL"}""";
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        var d = o.Gorunum.Son.Detay;
+        Assert.Equal((AiSonucDurumu.EminDegil, null), (d.AiDurum, d.AiOnerilenKategoriId));
+        Assert.Empty(o.Gorunum.Hatalar);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_providerFails_showsPlainMessageAndRecordsClosedState()
+    {
+        var o = new Ortam(Resepsiyon);
+        o.Ai.Hata = true;
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        Assert.Equal([ArizaSiniflandirmaServisi.KapaliMesaji], o.Gorunum.Hatalar);
+        Assert.Equal(AiSonucDurumu.Kapali, o.Gorunum.Son.Detay.AiDurum);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_invalidModelAnswer_showsPlainMessageAndNoCategory()
+    {
+        var o = new Ortam(Resepsiyon);
+        o.Ai.Cevap = """{"kategori":"Uydurma"}""";
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        Assert.Equal([ArizaSiniflandirmaServisi.GecersizMesaji], o.Gorunum.Hatalar);
+        Assert.Null(o.Gorunum.Son.Detay.AiOnerilenKategoriId);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_aiDisabled_isRefusedWithoutCallingProviderOrWritingAnything()
+    {
+        var o = new Ortam(Resepsiyon);
+        o.Ai.Etkin = false;
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        Assert.Equal([ArizaSiniflandirmaServisi.KapaliMesaji], o.Gorunum.Hatalar);
+        Assert.Equal(0, o.Ai.CagriSayisi);
+        Assert.Equal(0, o.Calistirici.CagriSayisi);
+        Assert.Equal(AiSonucDurumu.Cagrilmadi, o.IsEmri.AiSonucDurumu);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_onDeliveredOrder_isRefusedBeforeReachingService()
+    {
+        var o = new Ortam(Yonetici, IsEmriDurumu.TeslimEdildi);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        Assert.Equal(["Bu iş emri için AI önerisi alınamaz."], o.Gorunum.Hatalar);
+        Assert.Equal(0, o.Ai.CagriSayisi);
+        Assert.Equal(0, o.Calistirici.CagriSayisi);
+    }
+
+    [Fact]
+    public async Task AiOneriAl_afterDefiniteResult_doesNotCallProviderAgain()
+    {
+        var o = new Ortam(Resepsiyon);
+        await o.Presenter.YukleAsync();
+        await o.Presenter.AiOneriAlAsync();
+
+        await o.Presenter.AiOneriAlAsync();
+
+        Assert.Equal(1, o.Ai.CagriSayisi);
+    }
+
+    [Fact]
+    public async Task KategoriOnayla_savesApprovedCategoryAndLeavesTheSuggestionUntouched()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Onarimda);
+        await o.Presenter.YukleAsync();
+        await o.Presenter.AiOneriAlAsync(); // öneri: Ekran (1)
+
+        await o.Presenter.KategoriOnaylaAsync(2); // kullanıcı Batarya'ya düzeltir
+
+        var d = o.Gorunum.Son.Detay;
+        Assert.Equal((1, 2), (d.AiOnerilenKategoriId, d.OnayliKategoriId));
+        Assert.Empty(o.Gorunum.Hatalar);
+        Assert.Equal(2, o.Gorunum.Degisiklik);
+    }
+
+    [Fact]
+    public async Task KategoriOnayla_worksWithoutAnyAiSuggestion()
+    {
+        var o = new Ortam(Resepsiyon);
+        o.Ai.Etkin = false;
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.KategoriOnaylaAsync(1);
+
+        Assert.Equal(1, o.Gorunum.Son.Detay.OnayliKategoriId);
+    }
+
+    [Fact]
+    public async Task KategoriOnayla_passiveCategory_showsServiceMessage()
+    {
+        var o = new Ortam(Resepsiyon);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.KategoriOnaylaAsync(3);
+
+        Assert.Equal(["Seçilen arıza kategorisi bulunamadı ya da pasif."], o.Gorunum.Hatalar);
+        Assert.Null(o.IsEmri.OnayliKategoriId);
+    }
+
+    [Fact]
+    public async Task KategoriOnayla_onDeliveredOrder_isRefusedBeforeReachingService()
+    {
+        var o = new Ortam(Yonetici, IsEmriDurumu.TeslimEdildi);
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.KategoriOnaylaAsync(1);
+
+        Assert.Equal(["Bu iş emri için kategori onaylanamaz."], o.Gorunum.Hatalar);
+        Assert.Equal(0, o.Calistirici.CagriSayisi);
+    }
+
+    [Fact]
+    public async Task AiKomutlari_beforeLoad_askToReopen()
+    {
+        var o = new Ortam(Resepsiyon);
+
+        await o.Presenter.AiOneriAlAsync();
+        await o.Presenter.KategoriOnaylaAsync(1);
+
+        Assert.Equal(2, o.Gorunum.Hatalar.Count);
+        Assert.All(o.Gorunum.Hatalar, h => Assert.StartsWith("İş emri yüklenemedi", h));
+        Assert.Equal(0, o.Calistirici.CagriSayisi);
     }
 
     // ---------- Ortak davranış ----------

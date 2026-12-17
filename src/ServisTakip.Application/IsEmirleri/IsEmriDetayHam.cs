@@ -48,4 +48,7 @@ public sealed record IsEmriDetayHam(
     IReadOnlyList<ParcaSatiri> Parcalar,
     IReadOnlyList<HizmetSatiri> Hizmetler,
     IReadOnlyList<OdemeSatiri> Odemeler,
-    IReadOnlyList<DurumGecmisiSatiri> DurumGecmisi);
+    IReadOnlyList<DurumGecmisiSatiri> DurumGecmisi,
+    AiSonucDurumu AiDurum = AiSonucDurumu.Cagrilmadi,
+    int? AiOnerilenKategoriId = null,
+    int? OnayliKategoriId = null);

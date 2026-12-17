@@ -81,6 +81,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IAiService, KapaliAiService>();
         services.AddSingleton<IRepository<ArizaKategorisi>, EfRepository<ArizaKategorisi>>();
         services.AddSingleton<ArizaSiniflandirmaServisi>();
+        services.AddSingleton<IRepository<KategoriParcaEslemesi>, EfRepository<KategoriParcaEslemesi>>();
+        services.AddSingleton<KategoriBilgiServisi>();
         services.AddSingleton<AiOneriServisi>();
 
         return services;

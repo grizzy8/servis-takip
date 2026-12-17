@@ -1,3 +1,4 @@
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Domain.Enums;
 
@@ -21,7 +22,8 @@ public sealed record DetayEylemleri(
     IReadOnlyList<AtamaSecenegi>? AtanabilirTeknisyenler,
     bool TespitDuzenlenebilir,
     bool TespitKilitNedeniGerekli,
-    KalemEylemleri Kalem);
+    KalemEylemleri Kalem,
+    AiEylemleri Ai);
 
 /// <summary>Parça, hizmet ve ödeme eylemleri (E5).</summary>
 /// <param name="Duzenlenebilir">Parça/hizmet eklenip kaldırılabilir (Teknisyen: kendi açık iş emri; Yönetici: her iş emri).</param>
@@ -34,6 +36,12 @@ public sealed record KalemEylemleri(
     bool OdemeEklenebilir,
     IReadOnlyList<ParcaSecenegi> Parcalar,
     IReadOnlyList<HizmetSecenegi> Hizmetler);
+
+/// <summary>AI önerisi ve kategori onayı (E6).</summary>
+/// <param name="AiEtkin">Sağlayıcı yapılandırılmış mı; değilse öneri düğmesi kapalı, kategori elle seçilir (A5).</param>
+/// <param name="Degistirilebilir">Öneri alınabilir ve kategori onaylanabilir (teslim edilmemiş; teknisyen için kendi iş emri).</param>
+/// <param name="Kategoriler">Tüm kategoriler (pasifler işaretli; eski onayların adı görünsün). Seçenek olarak yalnızca aktifler sunulur.</param>
+public sealed record AiEylemleri(bool AiEtkin, bool Degistirilebilir, IReadOnlyList<KategoriBilgisi> Kategoriler);
 
 /// <summary>Durum geçmişinin ekranda gösterilecek hali (I5).</summary>
 public sealed record GecmisSatiri(string Tarih, string Gecis, string Kullanici, string? Neden, bool YoneticiMudahalesi);

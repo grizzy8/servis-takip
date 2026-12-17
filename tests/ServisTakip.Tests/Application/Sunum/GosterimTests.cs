@@ -1,3 +1,4 @@
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Sunum;
 using ServisTakip.Domain.Enums;
@@ -48,6 +49,30 @@ public class GosterimTests
     public void GarantiBitisi_shownWithEnd_isTurkeyLocalDate() =>
         // 5 Mart 22:30 UTC = 6 Mart 01:30 Türkiye saati
         Assert.Equal("06.03.2027", Gosterim.GarantiBitisi(true, new DateTime(2027, 3, 5, 22, 30, 0, DateTimeKind.Utc)));
+
+    [Theory]
+    [InlineData(AiSonucDurumu.Cagrilmadi, null, "AI önerisi henüz alınmadı.")]
+    [InlineData(AiSonucDurumu.Kapali, null, "AI önerisi alınamadı; yeniden deneyebilir ya da kategoriyi elle seçebilirsiniz.")]
+    [InlineData(AiSonucDurumu.EminDegil, null, "AI emin değil; kategoriyi elle seçin.")]
+    [InlineData(AiSonucDurumu.Onerildi, "Ekran", "AI önerisi: Ekran")]
+    public void AiDurumMetni_describesEachOutcomeInPlainTurkish(AiSonucDurumu durum, string? kategori, string beklenen) =>
+        Assert.Equal(beklenen, Gosterim.AiDurumMetni(durum, kategori));
+
+    [Fact]
+    public void KategoriOzeti_noApprovedCategory_saysSo() =>
+        Assert.Equal("Onaylı kategori yok.", Gosterim.KategoriOzeti(null));
+
+    [Fact]
+    public void KategoriOzeti_showsHoursAndPartTypesFromTheCategoryTable() =>
+        Assert.Equal(
+            "Onaylı kategori: Ekran · Tahmini süre: 3 saat · Olası parça türleri: Cam, LCD",
+            Gosterim.KategoriOzeti(new KategoriBilgisi(1, "Ekran", 3, ["Cam", "LCD"], true)));
+
+    [Fact]
+    public void KategoriOzeti_withoutPartTypes_showsDash() =>
+        Assert.Equal(
+            "Onaylı kategori: Yazılım · Tahmini süre: 1 saat · Olası parça türleri: -",
+            Gosterim.KategoriOzeti(new KategoriBilgisi(2, "Yazılım", 1, [], true)));
 
     [Fact]
     public void DurumAdi_coversEveryEnumValueWithDistinctNames()

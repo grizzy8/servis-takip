@@ -1,4 +1,5 @@
 using System.Globalization;
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
@@ -27,6 +28,21 @@ public static class Gosterim
         IsEmriDurumu.Iptal => "İptal",
         _ => durum.ToString(),
     };
+
+    public static string AiDurumMetni(AiSonucDurumu durum, string? onerilenKategori) => durum switch
+    {
+        AiSonucDurumu.Onerildi => "AI önerisi: " + (onerilenKategori ?? "bilinmeyen kategori"),
+        AiSonucDurumu.EminDegil => "AI emin değil; kategoriyi elle seçin.",
+        AiSonucDurumu.Kapali => "AI önerisi alınamadı; yeniden deneyebilir ya da kategoriyi elle seçebilirsiniz.",
+        _ => "AI önerisi henüz alınmadı.",
+    };
+
+    /// <summary>Onaylı kategorinin süre ve olası parça türleri (A1): modelden değil, kategori tablosundan gelir.</summary>
+    public static string KategoriOzeti(KategoriBilgisi? kategori) =>
+        kategori is null
+            ? "Onaylı kategori yok."
+            : $"Onaylı kategori: {kategori.Ad} · Tahmini süre: {kategori.TahminiSureSaat} saat · Olası parça türleri: "
+              + (kategori.ParcaTurleri.Count == 0 ? "-" : string.Join(", ", kategori.ParcaTurleri));
 
     public static string OdemeTuruAdi(OdemeTuru tur) => tur switch
     {

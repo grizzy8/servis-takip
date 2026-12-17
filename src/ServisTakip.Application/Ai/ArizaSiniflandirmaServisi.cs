@@ -17,8 +17,8 @@ public sealed class ArizaSiniflandirmaServisi(IAiService ai)
     /// <summary>Modelin "kategori emin değilim" cevabı için sabit değer.</summary>
     public const string EminDegilDegeri = "EMIN_DEGIL";
 
-    private const string KapaliMesaji = "AI önerisi şu an kullanılamıyor; kategoriyi elle seçebilirsiniz.";
-    private const string GecersizMesaji = "AI yanıtı geçerli değil, öneri gösterilmiyor; kategoriyi elle seçebilirsiniz.";
+    public const string KapaliMesaji = "AI önerisi şu an kullanılamıyor; kategoriyi elle seçebilirsiniz.";
+    public const string GecersizMesaji = "AI yanıtı geçerli değil, öneri gösterilmiyor; kategoriyi elle seçebilirsiniz.";
 
     private const string Talimat =
         "Sen bir telefon/bilgisayar servisinde arıza şikayetini sınıflandıran bir yardımcısın. "
@@ -26,6 +26,9 @@ public sealed class ArizaSiniflandirmaServisi(IAiService ai)
         + "Verilen kategori listesinden TAM OLARAK birini seç. Listede olmayan bir değer yazma, yeni kategori icat etme. "
         + "Şikayet hiçbir kategoriye açıkça uymuyorsa ya da emin değilsen " + EminDegilDegeri + " yaz. "
         + "Fiyat, süre ya da parça önerme. Yanıt yalnızca {\"kategori\": \"<seçilen değer>\"} biçiminde tek bir JSON nesnesi olsun.";
+
+    /// <summary>Sağlayıcı yapılandırılmamışsa false; ekran öneri düğmesini kapatır (A5).</summary>
+    public bool Etkin => ai.Etkin;
 
     public async Task<AiOneriSonucu> SiniflandirAsync(
         string? sikayet, IReadOnlyList<ArizaKategorisi> kategoriler, CancellationToken ct = default)

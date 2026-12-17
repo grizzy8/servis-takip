@@ -1,3 +1,4 @@
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.Depolar;
 using ServisTakip.Application.Yonetim;
 using ServisTakip.Domain;
@@ -47,4 +48,50 @@ internal sealed class SahteHizmetKatalogu : IRepository<HizmetKalemi>
     public Task<IReadOnlyList<HizmetKalemi>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<HizmetKalemi>>([.. Liste]);
     public Task<HizmetKalemi> AddAsync(HizmetKalemi varlik, CancellationToken ct = default) => throw new NotSupportedException();
     public Task UpdateAsync(HizmetKalemi varlik, CancellationToken ct = default) => Task.CompletedTask;
+}
+
+internal sealed class SahteKategoriKatalogu : IRepository<ArizaKategorisi>
+{
+    public List<ArizaKategorisi> Liste { get; } = [];
+    private int _id;
+
+    public ArizaKategorisi Tohumla(string ad, int saat = 2, bool aktif = true)
+    {
+        var k = new ArizaKategorisi(ad, saat);
+        IdAta(k, ++_id);
+        if (!aktif) { k.Pasiflestir(); }
+        Liste.Add(k);
+        return k;
+    }
+
+    public Task<ArizaKategorisi?> GetByIdAsync(int id, CancellationToken ct = default) => Task.FromResult(Liste.SingleOrDefault(k => k.Id == id));
+    public Task<IReadOnlyList<ArizaKategorisi>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<ArizaKategorisi>>([.. Liste]);
+    public Task<ArizaKategorisi> AddAsync(ArizaKategorisi varlik, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task UpdateAsync(ArizaKategorisi varlik, CancellationToken ct = default) => throw new NotSupportedException();
+}
+
+internal sealed class SahteKategoriParcaEslemeleri : IRepository<KategoriParcaEslemesi>
+{
+    public List<KategoriParcaEslemesi> Liste { get; } = [];
+
+    public void Tohumla(int kategoriId, string parcaTuru) => Liste.Add(new KategoriParcaEslemesi(kategoriId, parcaTuru));
+
+    public Task<KategoriParcaEslemesi?> GetByIdAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<IReadOnlyList<KategoriParcaEslemesi>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<KategoriParcaEslemesi>>([.. Liste]);
+    public Task<KategoriParcaEslemesi> AddAsync(KategoriParcaEslemesi varlik, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task UpdateAsync(KategoriParcaEslemesi varlik, CancellationToken ct = default) => throw new NotSupportedException();
+}
+
+internal sealed class SahteAiSaglayici : IAiService
+{
+    public bool Etkin { get; set; } = true;
+    public string Cevap { get; set; } = """{"kategori":"Ekran"}""";
+    public bool Hata { get; set; }
+    public int CagriSayisi { get; private set; }
+
+    public Task<string> JsonUretAsync(AiIstegi istek, CancellationToken ct = default)
+    {
+        CagriSayisi++;
+        return Hata ? Task.FromException<string>(new AiHatasi("baglanti yok")) : Task.FromResult(Cevap);
+    }
 }
