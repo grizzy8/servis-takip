@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.Cihazlar;
 using ServisTakip.Application.Depolar;
 using ServisTakip.Application.IsEmirleri;
@@ -73,6 +74,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<KayitDurumServisi>();
         services.AddSingleton<KatalogServisi>();
         services.AddSingleton<VeriTohumlayici>();
+
+        // AI: varsayılan sağlayıcı kapalıdır (A5); gerçek sağlayıcı kaydı bunu değiştirir (Replace).
+        services.AddSingleton<IAiService, KapaliAiService>();
+        services.AddSingleton<IRepository<ArizaKategorisi>, EfRepository<ArizaKategorisi>>();
+        services.AddSingleton<ArizaSiniflandirmaServisi>();
+        services.AddSingleton<AiOneriServisi>();
 
         return services;
     }

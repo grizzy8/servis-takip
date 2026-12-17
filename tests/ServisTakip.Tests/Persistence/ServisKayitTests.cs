@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using ServisTakip.Application.Ai;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
 using ServisTakip.Application.Yonetim;
@@ -44,11 +45,21 @@ public class ServisKayitTests
     [InlineData(typeof(KayitDurumServisi))]
     [InlineData(typeof(KatalogServisi))]
     [InlineData(typeof(VeriTohumlayici))]
+    [InlineData(typeof(ArizaSiniflandirmaServisi))]
+    [InlineData(typeof(AiOneriServisi))]
     public void EveryApplicationServiceTheUiNeeds_isResolvable(Type servisTuru)
     {
         using var provider = ProviderKur();
 
         Assert.NotNull(provider.GetRequiredService(servisTuru));
+    }
+
+    [Fact]
+    public void AiService_defaultsToDisabledProvider_soAppRunsWithoutKey()
+    {
+        using var provider = ProviderKur();
+
+        Assert.False(provider.GetRequiredService<IAiService>().Etkin);
     }
 
     [Fact]
