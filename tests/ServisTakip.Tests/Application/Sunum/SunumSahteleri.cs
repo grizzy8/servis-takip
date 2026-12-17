@@ -148,6 +148,20 @@ internal sealed class SahteIsEmriSorguDeposu : IIsEmriSorguDeposu
     public IsEmriListeSorgusu? SonSorgu { get; private set; }
     public int SorguSayisi { get; private set; }
     public Func<IsEmriListeSorgusu, Task>? Oncesi { get; set; }
+    public Dictionary<int, IsEmriDetayHam> Detaylar { get; } = [];
+    public Func<int, Task>? DetayOncesi { get; set; }
+    public int DetaySorguSayisi { get; private set; }
+
+    public async Task<IsEmriDetayHam?> DetayGetirAsync(int isEmriId, CancellationToken ct = default)
+    {
+        DetaySorguSayisi++;
+        if (DetayOncesi is not null)
+        {
+            await DetayOncesi(isEmriId);
+        }
+
+        return Detaylar.GetValueOrDefault(isEmriId);
+    }
 
     public async Task<IsEmriHamSayfa> ListeleAsync(IsEmriListeSorgusu sorgu, CancellationToken ct = default)
     {

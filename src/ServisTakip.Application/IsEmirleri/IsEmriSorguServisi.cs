@@ -1,3 +1,4 @@
+using ServisTakip.Application.Kimlik;
 using ServisTakip.Domain;
 using ServisTakip.Domain.Enums;
 using ServisTakip.Domain.Hesaplama;
@@ -40,6 +41,24 @@ public sealed class IsEmriSorguServisi(IIsEmriSorguDeposu depo)
 
         var ham = await depo.ListeleAsync(sorgu, ct);
         return new IsEmriListeSonucu([.. ham.Satirlar.Select(Hesapla)], ham.ToplamKayit, sayfa, boyut);
+    }
+
+    /// <summary>
+    /// İş emri detayı. Teknisyen yalnızca kendisine atanan iş emrini görür (D5): liste ile aynı kısıt, burada da uygulanır
+    /// ki kimlik bilen biri başkasının iş emrini açamasın.
+    /// </summary>
+    public async Task<IsEmriDetayi> DetayAsync(int isEmriId, Oturum gorenin, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(gorenin);
+
+        var ham = await depo.DetayGetirAsync(isEmriId, ct) ?? throw new DomainKuraliException("İş emri bulunamadı.");
+        if (gorenin.Rol == Rol.Teknisyen && ham.TeknisyenId != gorenin.KullaniciId)
+        {
+            throw new DomainKuraliException("Teknisyen yalnızca kendisine atanan iş emrini görebilir.");
+        }
+
+        var toplam = Ucretlendirme.Toplam(ham.Durum, ham.Sonuc, ham.MuayeneUcretiAlinir, ham.MuayeneUcreti, ham.ParcaToplami, ham.HizmetToplami);
+        return IsEmriDetayi.Olustur(ham, toplam, Ucretlendirme.NetOdenen(ham.KaporaVeNihai, ham.Iade));
     }
 
     private static IsEmriListeSatiri Hesapla(IsEmriListeHamSatiri h)

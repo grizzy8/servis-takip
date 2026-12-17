@@ -1,0 +1,194 @@
+using ServisTakip.Application.IsEmirleri;
+using ServisTakip.Application.Kimlik;
+using ServisTakip.Application.Yonetim;
+using ServisTakip.Domain.Durumlar;
+using ServisTakip.Domain.Enums;
+
+namespace ServisTakip.Application.Sunum;
+
+/// <summary>
+/// İş emri detay penceresinin mantığı (I2, I3, I5, I8): detayı ve geçmişi gösterir; durum değiştirme, teknisyen atama
+/// ve arıza tespiti komutlarını yürütür. Kurallar <see cref="IsEmriIslemServisi"/> ve domain'dedir; burada yalnızca
+/// "rolüne ve durumuna göre hangi eylemler sunulur" kararı ve görünüm koordinasyonu vardır. Görünümden gelen seçim
+/// güvenilmez: yalnızca sunulan geçişler kabul edilir, ekranda kalmış alakasız girişler servise gönderilmez.
+/// Komutlar çift tıklamaya karşı korunur; yükleme "son istek kazanır".
+/// </summary>
+public sealed class IsEmriDetayPresenter(
+    IIsEmriDetayGorunumu gorunum,
+    int isEmriId,
+    IsEmriSorguServisi sorgu,
+    IsEmriIslemServisi islem,
+    KullaniciYonetimServisi kullanicilar,
+    Oturum oturum,
+    Action<Exception>? gunluk = null)
+{
+    private DetayEylemleri? _eylemler;
+    private int _yukleSurumu;
+    private bool _mesgul;
+
+    public async Task YukleAsync(CancellationToken ct = default)
+    {
+        var surum = ++_yukleSurumu;
+        try
+        {
+            var detay = await sorgu.DetayAsync(isEmriId, oturum, ct);
+            var eylemler = await EylemleriBelirleAsync(detay, ct);
+            if (surum != _yukleSurumu)
+            {
+                return;
+            }
+
+            _eylemler = eylemler;
+            gorunum.DetayiGoster(detay, eylemler, GecmisiHazirla(detay));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception hata) when (surum == _yukleSurumu)
+        {
+            gorunum.HataGoster(SunumHatasi.Mesajla(hata, gunluk));
+        }
+    }
+
+    public Task TeknisyenAtaAsync(int teknisyenId, CancellationToken ct = default) => KomutCalistirAsync(async () =>
+    {
+        if (_eylemler is null)
+        {
+            gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+            return;
+        }
+
+        if (_eylemler.AtanabilirTeknisyenler is null)
+        {
+            gorunum.HataGoster("Bu iş emrine teknisyen atayamazsınız.");
+            return;
+        }
+
+        await islem.TeknisyenAtaAsync(isEmriId, teknisyenId, oturum, ct);
+        await DegistiVeYenileAsync(ct);
+    });
+
+    public Task TespitKaydetAsync(CancellationToken ct = default) => KomutCalistirAsync(async () =>
+    {
+        if (_eylemler is null)
+        {
+            gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+            return;
+        }
+
+        await islem.ArizaTespitiGirAsync(isEmriId, gorunum.ArizaTespiti, gorunum.TahminiUcret, oturum, gorunum.KilitNedeni, ct);
+        await DegistiVeYenileAsync(ct);
+    });
+
+    public Task DurumDegistirAsync(CancellationToken ct = default) => KomutCalistirAsync(async () =>
+    {
+        if (_eylemler is null)
+        {
+            gorunum.HataGoster("İş emri yüklenemedi; pencereyi kapatıp yeniden açın.");
+            return;
+        }
+
+        if (gorunum.SeciliGecis is not { } secim)
+        {
+            gorunum.HataGoster("Geçiş seçin.");
+            return;
+        }
+
+        if (_eylemler.Gecisler.FirstOrDefault(g => g.Hedef == secim.Hedef) is not { } sunulan)
+        {
+            gorunum.HataGoster("Bu geçiş şu an yapılamaz.");
+            return;
+        }
+
+        var istek = new DurumDegistirmeIstegi(
+            isEmriId,
+            sunulan.Hedef,
+            gorunum.YoneticiNedeni,
+            gorunum.TeslimSonucu,
+            sunulan.MuayeneDegisebilir ? gorunum.Muayene : null); // yalnızca bu geçişlerde domain muayene değişikliğini kabul eder; neden ve sonucu domain kendisi yok sayar
+
+        var sonuc = await islem.DurumDegistirUyarilarlaAsync(istek, oturum, ct);
+        await DegistiVeYenileAsync(ct);
+        if (sonuc.Uyarilar.Count > 0)
+        {
+            gorunum.UyariGoster(sonuc.Uyarilar);
+        }
+    });
+
+    private async Task DegistiVeYenileAsync(CancellationToken ct)
+    {
+        gorunum.DegisiklikYapildi();
+        await YukleAsync(ct);
+    }
+
+    private async Task<DetayEylemleri> EylemleriBelirleAsync(IsEmriDetayi detay, CancellationToken ct)
+    {
+        var rol = oturum.Rol;
+        var kendiIsEmri = rol == Rol.Teknisyen && detay.TeknisyenId == oturum.KullaniciId; // başkasınınkini görmek zaten engelli
+        var kilitli = IsEmriDurum.Olustur(detay.Durum).KapanisKilidiVarMi;
+        var gecisler = IsEmriGecisleri.Hedefler(detay.Durum, rol).Select(g => GecisSecenegiOlustur(detay, g, rol)).ToList();
+
+        var atanabilir = rol is Rol.Resepsiyon or Rol.Yonetici && detay.Durum != IsEmriDurumu.TeslimEdildi
+            ? (await kullanicilar.AktifTeknisyenlerAsync(oturum, ct)).Select(t => new AtamaSecenegi(t.Id, t.AdSoyad)).ToList()
+            : (IReadOnlyList<AtamaSecenegi>?)null;
+
+        var tespitYetkisi = rol == Rol.Yonetici || kendiIsEmri;
+        var tespit = tespitYetkisi && detay.Durum != IsEmriDurumu.Beklemede && (!kilitli || rol == Rol.Yonetici);
+
+        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli);
+    }
+
+    private static DurumGecisSecenegi GecisSecenegiOlustur(IsEmriDetayi detay, GecisSecenegi gecis, Rol rol)
+    {
+        var teslim = gecis.Hedef == IsEmriDurumu.TeslimEdildi;
+        var bakiyeliTeslim = teslim && rol == Rol.Yonetici && detay.Bakiye != 0m;
+        var sonucKendiliginden = detay.Durum is IsEmriDurumu.Hazir or IsEmriDurumu.Onarilamadi or IsEmriDurumu.Iptal;
+        var baslik = Gosterim.DurumAdi(gecis.Hedef) + (gecis.YoneticiMudahalesi ? " (yönetici müdahalesi)" : "");
+
+        return new DurumGecisSecenegi(
+            gecis.Hedef,
+            baslik,
+            NedenGerekli: gecis.YoneticiMudahalesi || bakiyeliTeslim,
+            SonucGerekli: teslim && !sonucKendiliginden,
+            MuayeneDegisebilir: gecis.Hedef is IsEmriDurumu.Iptal or IsEmriDurumu.Onarilamadi);
+    }
+
+    private static List<GecmisSatiri> GecmisiHazirla(IsEmriDetayi detay) =>
+    [
+        .. detay.DurumGecmisi.Select(g => new GecmisSatiri(
+            Gosterim.Tarih(g.Tarih),
+            (g.EskiDurum is { } eski ? Gosterim.DurumAdi(eski) : "Açıldı") + " → " + Gosterim.DurumAdi(g.YeniDurum),
+            g.KullaniciAdSoyad,
+            g.Neden,
+            g.YoneticiMudahalesi)),
+    ];
+
+    private async Task KomutCalistirAsync(Func<Task> komut)
+    {
+        if (_mesgul)
+        {
+            return;
+        }
+
+        _mesgul = true;
+        gorunum.Mesgul = true;
+        try
+        {
+            await komut();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception hata)
+        {
+            gorunum.HataGoster(SunumHatasi.Mesajla(hata, gunluk));
+        }
+        finally
+        {
+            _mesgul = false;
+            gorunum.Mesgul = false;
+        }
+    }
+}

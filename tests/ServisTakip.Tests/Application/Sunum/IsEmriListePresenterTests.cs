@@ -19,6 +19,8 @@ public class IsEmriListePresenterTests
     {
         public IsEmriFiltreSecimi Filtre { get; set; } = new(TumDurumlar, TumTeknisyenler, null, null, null);
         public Func<int?>? KabulIslemi { get; set; }
+        public Func<int, bool>? DetayIslemi { get; set; }
+        public List<int> AcilanDetaylar { get; } = [];
 
         public List<bool> MesgulDegerleri { get; } = [];
         public List<(IReadOnlyList<IsEmriListeSatiri> Satirlar, SayfaBilgisi Sayfa, int? SeciliId)> Listeler { get; } = [];
@@ -44,6 +46,12 @@ public class IsEmriListePresenterTests
         }
 
         public void HataGoster(string mesaj) => Hatalar.Add(mesaj);
+
+        public bool DetayFormunuAc(int isEmriId)
+        {
+            AcilanDetaylar.Add(isEmriId);
+            return DetayIslemi?.Invoke(isEmriId) ?? false;
+        }
 
         public int? KabulFormunuAc()
         {
@@ -86,7 +94,7 @@ public class IsEmriListePresenterTests
         Assert.Equal(8, durumlar[1].Durumlar!.Count);
         Assert.Equal(9, durumlar.Count - 2); // her durum ayrı seçenek
         Assert.Equal(["Tüm teknisyenler", "Atanmamış", "ayse"], teknisyenler!.Select(t => t.Baslik));
-        Assert.True(teknisyenler[1].SadeceAtanmamis);
+        Assert.True(teknisyenler![1].SadeceAtanmamis);
     }
 
     [Fact]
@@ -322,6 +330,77 @@ public class IsEmriListePresenterTests
         await ikinci!;
 
         Assert.Equal(1, o.Gorunum.KabulAcilisi);
+    }
+
+    [Fact]
+    public async Task DetayAc_changed_reloadsCurrentPageKeepingSelectionAndFilters()
+    {
+        var o = new Ortam();
+        for (var i = 1; i <= 60; i++) { o.Depo.SatirEkle(1, $"2026-{i:D6}"); }
+        await o.Presenter.YukleAsync();
+        await o.Presenter.SonrakiSayfaAsync();
+        var secili = o.Gorunum.Son.Satirlar[0].Id;
+        o.Gorunum.DetayIslemi = _ => true;
+        var sorgu = o.Depo.SorguSayisi;
+
+        await o.Presenter.DetayAcAsync(secili);
+
+        Assert.Equal([secili], o.Gorunum.AcilanDetaylar);
+        Assert.Equal(sorgu + 1, o.Depo.SorguSayisi);
+        Assert.Equal(2, o.Gorunum.Son.Sayfa.Sayfa);
+        Assert.Equal(secili, o.Gorunum.Son.SeciliId);
+        Assert.Equal(0, o.Gorunum.Sifirlama);
+        Assert.Equal([true, false], o.Gorunum.MesgulDegerleri);
+    }
+
+    [Fact]
+    public async Task DetayAc_unchanged_doesNotReload()
+    {
+        var o = new Ortam();
+        var satir = o.Depo.SatirEkle(1, "2026-000001");
+        await o.Presenter.YukleAsync();
+        var sorgu = o.Depo.SorguSayisi;
+        o.Gorunum.DetayIslemi = _ => false;
+
+        await o.Presenter.DetayAcAsync(satir.Id);
+
+        Assert.Single(o.Gorunum.AcilanDetaylar);
+        Assert.Equal(sorgu, o.Depo.SorguSayisi);
+    }
+
+    [Theory]
+    [InlineData(Rol.Teknisyen)]
+    [InlineData(Rol.Resepsiyon)]
+    [InlineData(Rol.Yonetici)]
+    public async Task DetayAc_everyRoleMayOpenDetail(Rol rol)
+    {
+        var o = new Ortam(new Oturum(7, "x", "X", rol));
+        var satir = o.Depo.SatirEkle(1, "2026-000001", teknisyenId: 7, teknisyenAd: "X");
+        await o.Presenter.YukleAsync();
+
+        await o.Presenter.DetayAcAsync(satir.Id);
+
+        Assert.Equal([satir.Id], o.Gorunum.AcilanDetaylar);
+    }
+
+    [Fact]
+    public async Task DetayAc_doubleClick_secondCallIgnoredWhileFormOpen()
+    {
+        var o = new Ortam(Yonetici);
+        var satir = o.Depo.SatirEkle(1, "2026-000001");
+        await o.Presenter.YukleAsync();
+        Task? ikinci = null;
+        o.Gorunum.DetayIslemi = id =>
+        {
+            o.Gorunum.DetayIslemi = _ => false; // yeniden girişte sonsuz özyineleme olmasın
+            ikinci = o.Presenter.DetayAcAsync(id);
+            return false;
+        };
+
+        await o.Presenter.DetayAcAsync(satir.Id);
+        await ikinci!;
+
+        Assert.Single(o.Gorunum.AcilanDetaylar);
     }
 
     [Fact]

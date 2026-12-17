@@ -21,4 +21,7 @@ public interface IIsEmriListeGorunumu
 
     /// <summary>Kabul formunu açar; açılan iş emrinin kimliğini döner, vazgeçildiyse <c>null</c>.</summary>
     int? KabulFormunuAc();
+
+    /// <summary>Detay penceresini açar (kapanana dek bekler); içindeki bir işlem veriyi değiştirdiyse <c>true</c> döner.</summary>
+    bool DetayFormunuAc(int isEmriId);
 }

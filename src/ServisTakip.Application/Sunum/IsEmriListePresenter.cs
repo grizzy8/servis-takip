@@ -98,6 +98,42 @@ public sealed class IsEmriListePresenter(
         }
     }
 
+    /// <summary>
+    /// Seçilen iş emrinin detay penceresini açar. Pencere veriyi değiştirdiyse (durum, atama, tespit) mevcut sayfa ve
+    /// süzgeçle yenilenir; satır seçili kalır. Her rol açabilir: Teknisyen yalnızca kendi iş emrini listede görür,
+    /// ayrıca detay sorgusu da aynı kısıtı uygular.
+    /// </summary>
+    public async Task DetayAcAsync(int isEmriId, CancellationToken ct = default)
+    {
+        if (_mesgul)
+        {
+            return;
+        }
+
+        _mesgul = true;
+        gorunum.Mesgul = true;
+        try
+        {
+            if (gorunum.DetayFormunuAc(isEmriId))
+            {
+                await ListeleAsync(_sayfa, isEmriId, ct);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception hata)
+        {
+            gorunum.HataGoster(SunumHatasi.Mesajla(hata, gunluk));
+        }
+        finally
+        {
+            _mesgul = false;
+            gorunum.Mesgul = false;
+        }
+    }
+
     private static IReadOnlyList<DurumSecenegi> DurumSecenekleri()
     {
         var hepsi = Enum.GetValues<IsEmriDurumu>();

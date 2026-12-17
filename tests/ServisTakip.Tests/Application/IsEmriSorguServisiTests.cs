@@ -15,6 +15,8 @@ public class IsEmriSorguServisiTests
             SonSorgu = sorgu;
             return Task.FromResult(new IsEmriHamSayfa(satirlar, satirlar.Length));
         }
+
+        public Task<IsEmriDetayHam?> DetayGetirAsync(int isEmriId, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private static IsEmriListeHamSatiri Ham(

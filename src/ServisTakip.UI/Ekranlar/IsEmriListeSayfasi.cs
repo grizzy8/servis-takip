@@ -32,6 +32,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     private readonly MusteriServisi _musteriler;
     private readonly CihazServisi _cihazlar;
     private readonly IsEmriSorguServisi _sorgu;
+    private readonly IsEmriIslemServisi _islem;
+    private readonly KullaniciYonetimServisi _kullanicilar;
     private readonly Oturum _oturum;
 
     private readonly TextEdit _arama = new();
@@ -57,6 +59,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
 
     public IsEmriListeSayfasi(
         IsEmriSorguServisi sorgu,
+        IsEmriIslemServisi islem,
         KullaniciYonetimServisi kullanicilar,
         IsEmriAcmaServisi acma,
         MusteriServisi musteriler,
@@ -64,6 +67,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         Oturum oturum)
     {
         _sorgu = sorgu ?? throw new ArgumentNullException(nameof(sorgu));
+        _islem = islem ?? throw new ArgumentNullException(nameof(islem));
+        _kullanicilar = kullanicilar ?? throw new ArgumentNullException(nameof(kullanicilar));
         _acma = acma ?? throw new ArgumentNullException(nameof(acma));
         _musteriler = musteriler ?? throw new ArgumentNullException(nameof(musteriler));
         _cihazlar = cihazlar ?? throw new ArgumentNullException(nameof(cihazlar));
@@ -207,6 +212,13 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         return Olay.Modal(() => form.ShowDialog(FindForm())) == DialogResult.OK ? form.KaydedilenId : null;
     }
 
+    public bool DetayFormunuAc(int isEmriId)
+    {
+        using var form = new IsEmriDetayFormu(isEmriId, _sorgu, _islem, _kullanicilar, _oturum);
+        Olay.Modal(() => form.ShowDialog(FindForm()));
+        return form.Degisti;
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -226,6 +238,14 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     {
         _onceki.Enabled = _sayfa.OncekiVar;
         _sonraki.Enabled = _sayfa.SonrakiVar;
+    }
+
+    private void SecileniAc(int satir)
+    {
+        if (_gorunum.GetRow(satir) is Gosterimi g)
+        {
+            Olay.Calistir(() => _presenter.DetayAcAsync(g.Id), "İş emri detayı");
+        }
     }
 
     private void FiltreDegisti()
@@ -281,6 +301,23 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
             else if (g.DurumKodu == IsEmriDurumu.Hazir)
             {
                 e.Appearance.ForeColor = Color.SeaGreen;
+            }
+        };
+
+        _gorunum.DoubleClick += (_, _) =>
+        {
+            var vurus = _gorunum.CalcHitInfo(_grid.PointToClient(MousePosition));
+            if (vurus.InRow)
+            {
+                SecileniAc(vurus.RowHandle);
+            }
+        };
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                SecileniAc(_gorunum.FocusedRowHandle);
             }
         };
 

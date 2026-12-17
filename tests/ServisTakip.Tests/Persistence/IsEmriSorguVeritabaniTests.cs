@@ -251,4 +251,65 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
         Assert.Equal(3, sonuc.Satirlar.Count);
         Assert.InRange(o.Sayac.Sayi, 1, 2);
     }
+
+    private static readonly Oturum Gorenin = new(1, "admin", "A", Rol.Yonetici);
+
+    [Fact]
+    public async Task Detay_withTechnicianTotalsHistoryAndDevice_returnsEverythingInFixedQueryCount()
+    {
+        var o = await KurAsync();
+        var onceki = o.Sayac.Sayi;
+
+        var d = await o.Sorgu.DetayAsync(o.O1, Gorenin);
+
+        Assert.Equal(4, o.Sayac.Sayi - onceki); // sabit sorgu sayısı: satır başına sorgu yok
+        Assert.Equal((1300m, 800m, 500m), (d.Toplam, d.NetOdenen, d.Bakiye));
+        Assert.Equal(("Işık Demir", "5321110001"), (d.MusteriAdSoyad, d.MusteriTelefon));
+        Assert.Equal((CihazTuru.Telefon, "Apple", "iPhone"), (d.CihazTuru, d.CihazMarka, d.CihazModel));
+        Assert.Equal("351234567890123", d.Imei1);
+        Assert.Null(d.Imei2);
+        Assert.Equal("SNA1", d.SeriNo, ignoreCase: true);
+        Assert.Equal("Tamer Teknik", d.TeknisyenAdSoyad);
+        Assert.Equal("Resp", d.OlusturanAdSoyad);
+        Assert.Equal(IsEmriDurumu.Hazir, d.Durum);
+        Assert.Equal(2, d.DurumGecmisi.Count);
+        Assert.Equal((null, IsEmriDurumu.Beklemede, "Resp", false), (d.DurumGecmisi[0].EskiDurum, d.DurumGecmisi[0].YeniDurum, d.DurumGecmisi[0].KullaniciAdSoyad, d.DurumGecmisi[0].YoneticiMudahalesi));
+        Assert.Equal((IsEmriDurumu.Beklemede, IsEmriDurumu.Hazir, "Admin", true, "test"),
+            (d.DurumGecmisi[1].EskiDurum, d.DurumGecmisi[1].YeniDurum, d.DurumGecmisi[1].KullaniciAdSoyad, d.DurumGecmisi[1].YoneticiMudahalesi, d.DurumGecmisi[1].Neden));
+        Assert.True(d.DurumGecmisi[0].Tarih <= d.DurumGecmisi[1].Tarih);
+    }
+
+    [Fact]
+    public async Task Detay_withoutTechnicianOnComputer_hasNullTechnicianAndNoImei()
+    {
+        var o = await KurAsync();
+
+        var d = await o.Sorgu.DetayAsync(o.O2, Gorenin);
+
+        Assert.Null(d.TeknisyenId);
+        Assert.Null(d.TeknisyenAdSoyad);
+        Assert.Equal(CihazTuru.Bilgisayar, d.CihazTuru);
+        Assert.Null(d.Imei1);
+        Assert.Equal("PC-77", d.SeriNo, ignoreCase: true);
+        Assert.Null(d.OncekiIsEmriNo);
+        Assert.Equal((0m, 0m, 0m), (d.Toplam, d.NetOdenen, d.Bakiye));
+    }
+
+    [Fact]
+    public async Task Detay_cancelledWithInspectionFee_totalIsFee()
+    {
+        var o = await KurAsync();
+
+        var d = await o.Sorgu.DetayAsync(o.O3, Gorenin);
+
+        Assert.Equal((150m, 0m, 150m), (d.Toplam, d.NetOdenen, d.Bakiye));
+    }
+
+    [Fact]
+    public async Task Detay_missingId_throwsNotFound()
+    {
+        var o = await KurAsync();
+
+        await Assert.ThrowsAsync<ServisTakip.Domain.DomainKuraliException>(() => o.Sorgu.DetayAsync(999_999, Gorenin));
+    }
 }
