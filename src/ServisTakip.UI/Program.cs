@@ -21,6 +21,7 @@ using ServisTakip.Infrastructure.Musteriler;
 using ServisTakip.Infrastructure.Depolar;
 using ServisTakip.Infrastructure.Tohum;
 using ServisTakip.Infrastructure.Yonetim;
+using ServisTakip.UI.Ekranlar;
 
 namespace ServisTakip.UI;
 
@@ -34,7 +35,9 @@ internal static class Program
         Log.Logger = GunlukOlustur();
         try
         {
+            GorunumAyarlari.DpiBelirle();
             ApplicationConfiguration.Initialize();
+            GorunumAyarlari.TemaUygula();
             GenelYakalayicilariKur();
 
             IHost host;
@@ -66,7 +69,7 @@ internal static class Program
                 }
 
                 Log.Information("Uygulama başlatıldı");
-                WinForms.Run(host.Services.GetRequiredService<Form1>());
+                OturumDongusunuCalistir(host.Services);
             }
         }
         finally
@@ -96,6 +99,25 @@ internal static class Program
         }
     }
 
+    /// <summary>Giriş → ana pencere → (çıkışsa) tekrar giriş. Giriş penceresi kapatılırsa ya da ana pencere X ile kapatılırsa uygulama biter.</summary>
+    private static void OturumDongusunuCalistir(IServiceProvider servisler)
+    {
+        while (GirisYap(servisler) is { } oturum)
+        {
+            using var anaPencere = ActivatorUtilities.CreateInstance<AnaPencere>(servisler, oturum);
+            if (anaPencere.ShowDialog() != DialogResult.Retry)
+            {
+                break;
+            }
+        }
+    }
+
+    private static Oturum? GirisYap(IServiceProvider servisler)
+    {
+        using var giris = servisler.GetRequiredService<GirisFormu>();
+        return giris.ShowDialog() == DialogResult.OK ? giris.Oturum : null;
+    }
+
     private static IHost KonakOlustur(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
@@ -116,7 +138,8 @@ internal static class Program
         builder.Services.AddSingleton(new TohumSecenekleri(
             builder.Configuration[TohumSecenekleri.KullaniciAdiAnahtari],
             builder.Configuration[TohumSecenekleri.ParolaAnahtari]));
-        builder.Services.AddTransient<Form1>();
+        builder.Services.AddTransient<GirisFormu>();
+        builder.Services.AddSingleton<ISayfaUreticisi, SayfaUreticisi>();
 
         return builder.Build();
     }
