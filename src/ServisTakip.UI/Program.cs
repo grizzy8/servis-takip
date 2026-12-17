@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using WinForms = System.Windows.Forms.Application;
+using System.IO; // DevExpress.Diagram.Core UseWPF=true yaptığı için SDK bu using'i artık örtük eklemiyor.
 using ServisTakip.Application.Cihazlar;
 using ServisTakip.Application.IsEmirleri;
 using ServisTakip.Application.Kimlik;
