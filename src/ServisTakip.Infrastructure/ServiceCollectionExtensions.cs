@@ -37,8 +37,8 @@ public static class ServiceCollectionExtensions
         if (string.IsNullOrWhiteSpace(baglantiDizesi))
         {
             throw new InvalidOperationException(
-                $"Veritabanı bağlantı dizesi bulunamadı. '{BaglantiAnahtari}' User Secrets ya da "
-                + "ortam değişkeni (ConnectionStrings__ServisTakip) olarak verilmelidir.");
+                $"Veritabanı bağlantı dizesi bulunamadı. '{BaglantiAnahtari}' User Secrets, "
+                + "ortam değişkeni (ConnectionStrings__ServisTakip) ya da exe'nin yanındaki appsettings.local.json dosyasıyla verilmelidir.");
         }
 
         var cozulmus = BaglantiDizesiCozucu.Coz(baglantiDizesi);

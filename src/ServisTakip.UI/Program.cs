@@ -91,7 +91,7 @@ internal static class Program
         {
             TohumSonucu.YoneticiYapilandirmasiEksik =>
                 "İlk yönetici hesabı oluşturulamadı: yönetici kullanıcı adı ve parolası (en az 8 karakter) yapılandırılmamış. " +
-                "User Secrets'a 'Seed:YoneticiKullaniciAdi' ve 'Seed:YoneticiParola' ekleyip uygulamayı yeniden başlatın.",
+                "User Secrets'a ya da exe'nin yanındaki appsettings.local.json dosyasına 'Seed:YoneticiKullaniciAdi' ve 'Seed:YoneticiParola' ekleyip uygulamayı yeniden başlatın.",
             TohumSonucu.IlkYoneticiOlusturulamadi =>
                 "İlk yönetici hesabı oluşturulamadı. Yönetici kullanıcı adının geçerli olduğunu (küçük harf, rakam, '.', '_') " +
                 "kontrol edip uygulamayı yeniden başlatın. Ayrıntılar günlüğe yazıldı.",
