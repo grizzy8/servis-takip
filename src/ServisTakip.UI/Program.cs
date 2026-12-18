@@ -36,6 +36,7 @@ internal static class Program
         try
         {
             GorunumAyarlari.DpiBelirle();
+            Yerellestirme.Uygula();
             ApplicationConfiguration.Initialize();
             GorunumAyarlari.TemaUygula();
             GenelYakalayicilariKur();

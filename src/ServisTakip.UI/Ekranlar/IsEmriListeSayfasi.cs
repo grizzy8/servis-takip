@@ -405,6 +405,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _durum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _durum.Properties.SelectAllItemVisible = false;
         _durum.Properties.NullText = "Tüm durumlar";
+        _durum.Properties.NullValuePrompt = "Tüm durumlar"; // hiçbiri işaretli değilken kutu boş görünmesin
+        _durum.Properties.NullValuePromptShowForEmptyValue = true;
         _teknisyen.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         foreach (var tarih in new[] { _baslangic, _bitis })
         {
