@@ -44,7 +44,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     private readonly Oturum _oturum;
 
     private readonly TextEdit _arama = new();
-    private readonly ComboBoxEdit _durum = new();
+    private readonly CheckedComboBoxEdit _durum = new();
     private readonly ComboBoxEdit _teknisyen = new();
     private readonly LabelControl _teknisyenEtiketi = new() { Text = "Teknisyen" };
     private readonly DateEdit _baslangic = new();
@@ -60,9 +60,10 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     private readonly System.Windows.Forms.Timer _aramaZamanlayici = new() { Interval = AramaGecikmesiMs };
     private readonly List<SimpleButton> _komutDugmeleri;
 
-    private IReadOnlyList<DurumSecenegi> _durumlar = [];
     private IReadOnlyList<TeknisyenSecenegi> _teknisyenler = [];
     private bool _guncelleniyor;
+    private string? _bosSonucNotu;
+    private string _uygulananDurumlar = string.Empty;
 
     public IsEmriListeSayfasi(
         IsEmriSorguServisi sorgu,
@@ -99,7 +100,19 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
             _grid,
             ("IsEmriNo", "İş Emri No", 110), ("Durum", "Durum", 100), ("Acilis", "Açılış", 120), ("Musteri", "Müşteri", 160),
             ("Cihaz", "Cihaz", 160), ("Teknisyen", "Teknisyen", 120), ("Toplam", "Toplam", 90), ("Bakiye", "Bakiye", 90));
+        _gorunum.OptionsCustomization.AllowFilter = false; // süzgeç üstteki çubukta (sunucu tarafı); sütun süzgeci yalnızca ekrandaki sayfayı daraltıp yanıltır
         _gorunum.OptionsCustomization.AllowSort = false; // metin olarak biçimli sütunlar yanıltıcı sıralanır; liste zaten yeniden eskiye
+
+        _gorunum.CustomDrawEmptyForeground += (_, e) =>
+        {
+            e.Appearance.ForeColor = Color.DimGray;
+            e.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            e.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Near;
+            e.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Top;
+            var alan = Rectangle.Inflate(e.Bounds, -16, -16);
+            e.Appearance.DrawString(e.Cache, _bosSonucNotu ?? "Gösterilecek kayıt yok.", alan);
+            e.Handled = true;
+        };
 
         _komutDugmeleri = [_temizle, _yenile, _yeni, _onceki, _sonraki];
         YerlesimiKur();
@@ -117,7 +130,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
     {
         get
         {
-            var durum = Secili(_durum, _durumlar) ?? new DurumSecenegi("Tüm durumlar", null);
+            var durum = SeciliDurumlar();
             var teknisyen = Secili(_teknisyen, _teknisyenler) ?? new TeknisyenSecenegi("Tüm teknisyenler", null, false);
             var arama = string.IsNullOrWhiteSpace(_arama.Text) ? null : _arama.Text;
             return new IsEmriFiltreSecimi(durum, teknisyen, Gun(_baslangic), Gun(_bitis), arama);
@@ -150,10 +163,13 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _guncelleniyor = true;
         try
         {
-            _durumlar = durumlar;
             _durum.Properties.Items.Clear();
-            _durum.Properties.Items.AddRange(durumlar.Select(d => d.Baslik).ToArray());
-            _durum.SelectedIndex = 0;
+            foreach (var d in durumlar)
+            {
+                _durum.Properties.Items.Add(new CheckedListBoxItem(d.Durumlar!.Single(), d.Baslik));
+            }
+
+            DurumSecimiTemizle();
 
             _teknisyenler = teknisyenler ?? [];
             _teknisyen.Properties.Items.Clear();
@@ -172,6 +188,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
             _guncelleniyor = false;
         }
     }
+
+    public void BosSonucNotuAyarla(string? not) => _bosSonucNotu = not;
 
     public void SatirlariGoster(IReadOnlyList<IsEmriListeSatiri> satirlar, SayfaBilgisi sayfa, int? seciliId)
     {
@@ -206,7 +224,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _guncelleniyor = true;
         try
         {
-            _durum.SelectedIndex = 0;
+            DurumSecimiTemizle();
             if (_teknisyenler.Count > 0)
             {
                 _teknisyen.SelectedIndex = 0;
@@ -250,6 +268,29 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
 
     private static T? Secili<T>(ComboBoxEdit kutu, IReadOnlyList<T> secenekler) where T : class =>
         kutu.SelectedIndex >= 0 && kutu.SelectedIndex < secenekler.Count ? secenekler[kutu.SelectedIndex] : null;
+
+    /// <summary>İşaretli durumlardan süzgeç seçeneği üretir; hiçbiri işaretli değilse süzgeç yoktur (tüm durumlar).</summary>
+    private DurumSecenegi SeciliDurumlar()
+    {
+        var secili = _durum.Properties.Items
+            .Where(i => i.CheckState == CheckState.Checked && i.Value is IsEmriDurumu)
+            .Select(i => (IsEmriDurumu)i.Value!)
+            .ToList();
+        return secili.Count == 0
+            ? new DurumSecenegi("Tüm durumlar", null)
+            : new DurumSecenegi(string.Join(", ", secili.Select(Gosterim.DurumAdi)), secili);
+    }
+
+    private void DurumSecimiTemizle()
+    {
+        foreach (CheckedListBoxItem oge in _durum.Properties.Items)
+        {
+            oge.CheckState = CheckState.Unchecked;
+        }
+
+        _durum.RefreshEditValue();
+        _uygulananDurumlar = string.Empty;
+    }
 
     private static DateOnly? Gun(DateEdit kutu) => kutu.EditValue is DateTime t ? DateOnly.FromDateTime(t) : null;
 
@@ -301,7 +342,16 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
                 FiltreDegisti();
             }
         };
-        _durum.SelectedIndexChanged += (_, _) => FiltreDegisti();
+        // Çoklu seçimde her işarette sorgu atılmasın: açılır liste kapanınca, seçim değiştiyse süzgeç uygulanır.
+        _durum.Closed += (_, _) =>
+        {
+            var secim = string.Join(",", SeciliDurumlar().Durumlar?.Select(d => (int)d) ?? []);
+            if (secim != _uygulananDurumlar)
+            {
+                _uygulananDurumlar = secim;
+                FiltreDegisti();
+            }
+        };
         _teknisyen.SelectedIndexChanged += (_, _) => FiltreDegisti();
         _baslangic.EditValueChanged += (_, _) => FiltreDegisti();
         _bitis.EditValueChanged += (_, _) => FiltreDegisti();
@@ -353,6 +403,8 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _arama.Properties.NullValuePromptShowForEmptyValue = true;
         _arama.Properties.MaxLength = 100;
         _durum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        _durum.Properties.SelectAllItemVisible = false;
+        _durum.Properties.NullText = "Tüm durumlar";
         _teknisyen.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         foreach (var tarih in new[] { _baslangic, _bitis })
         {

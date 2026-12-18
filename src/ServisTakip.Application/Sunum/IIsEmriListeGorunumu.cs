@@ -12,6 +12,9 @@ public interface IIsEmriListeGorunumu
     /// <param name="teknisyenler"><c>null</c> ise teknisyen süzgeci gizlenir (teknisyen yalnızca kendi iş emirlerini görür).</param>
     void ArayuzuKur(IReadOnlyList<DurumSecenegi> durumlar, IReadOnlyList<TeknisyenSecenegi>? teknisyenler, bool yeniIsEmriGorunur);
 
+    /// <summary>Liste boş geldiğinde gösterilecek açıklama (etkin süzgeçler); <c>null</c> ise genel "kayıt yok" metni.</summary>
+    void BosSonucNotuAyarla(string? not);
+
     void SatirlariGoster(IReadOnlyList<IsEmriListeSatiri> satirlar, SayfaBilgisi sayfa, int? seciliId);
 
     /// <summary>Tüm süzgeçleri "hepsi" konumuna ve arama kutusunu boşa getirir.</summary>

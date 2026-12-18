@@ -28,6 +28,7 @@ public class IsEmriListePresenterTests
         public List<(IReadOnlyList<DurumSecenegi> Durumlar, IReadOnlyList<TeknisyenSecenegi>? Teknisyenler, bool YeniGorunur)> Kurulumlar { get; } = [];
         public int KabulAcilisi { get; private set; }
         public int Sifirlama { get; private set; }
+        public List<string?> BosNotlari { get; } = [];
 
         public bool Mesgul { set => MesgulDegerleri.Add(value); }
 
@@ -35,6 +36,8 @@ public class IsEmriListePresenterTests
 
         public void ArayuzuKur(IReadOnlyList<DurumSecenegi> durumlar, IReadOnlyList<TeknisyenSecenegi>? teknisyenler, bool yeniIsEmriGorunur) =>
             Kurulumlar.Add((durumlar, teknisyenler, yeniIsEmriGorunur));
+
+        public void BosSonucNotuAyarla(string? not) => BosNotlari.Add(not);
 
         public void SatirlariGoster(IReadOnlyList<IsEmriListeSatiri> satirlar, SayfaBilgisi sayfa, int? seciliId) =>
             Listeler.Add((satirlar, sayfa, seciliId));
@@ -88,11 +91,9 @@ public class IsEmriListePresenterTests
 
         var (durumlar, teknisyenler, yeniGorunur) = Assert.Single(o.Gorunum.Kurulumlar);
         Assert.True(yeniGorunur);
-        Assert.Equal("Tüm durumlar", durumlar[0].Baslik);
-        Assert.Equal("Açık iş emirleri", durumlar[1].Baslik);
-        Assert.DoesNotContain(IsEmriDurumu.TeslimEdildi, durumlar[1].Durumlar!);
-        Assert.Equal(8, durumlar[1].Durumlar!.Count);
-        Assert.Equal(9, durumlar.Count - 2); // her durum ayrı seçenek
+        Assert.Equal(9, durumlar.Count); // çoklu seçim kutusunda her durum ayrı madde
+        Assert.All(durumlar, d => Assert.Single(d.Durumlar!));
+        Assert.Equal(9, durumlar.SelectMany(d => d.Durumlar!).Distinct().Count());
         Assert.Equal(["Tüm teknisyenler", "Atanmamış", "ayse"], teknisyenler!.Select(t => t.Baslik));
         Assert.True(teknisyenler![1].SadeceAtanmamis);
     }
@@ -198,6 +199,70 @@ public class IsEmriListePresenterTests
         Assert.NotNull(s.AcilisBaslangicUtc);
         Assert.NotNull(s.AcilisBitisUtcHaric);
         Assert.NotNull(s.Arama);
+    }
+
+    [Fact]
+    public async Task FiltreDegisti_multipleStatuses_passesAllOfThemToQuery()
+    {
+        var o = new Ortam();
+        o.Depo.SatirEkle(1, "2026-000001", IsEmriDurumu.Hazir);
+        o.Depo.SatirEkle(1, "2026-000002", IsEmriDurumu.Onarimda);
+        o.Depo.SatirEkle(1, "2026-000003", IsEmriDurumu.Beklemede);
+        await o.Presenter.YukleAsync();
+        o.Gorunum.Filtre = o.Gorunum.Filtre with
+        {
+            Durum = new DurumSecenegi("Hazır, Onarımda", [IsEmriDurumu.Hazir, IsEmriDurumu.Onarimda]),
+        };
+
+        await o.Presenter.FiltreDegistiAsync();
+
+        Assert.Equal([IsEmriDurumu.Hazir, IsEmriDurumu.Onarimda], o.Depo.SonSorgu!.Durumlar);
+        Assert.Equal(["2026-000002", "2026-000001"], o.Gorunum.Son.Satirlar.Select(s => s.IsEmriNo).Order(StringComparer.Ordinal).Reverse());
+    }
+
+    [Fact]
+    public async Task FiltreDegisti_emptyResultWithActiveFilters_explainsWhichFiltersAreActive()
+    {
+        var o = new Ortam();
+        await o.Presenter.YukleAsync();
+        o.Gorunum.Filtre = o.Gorunum.Filtre with
+        {
+            Teknisyen = new TeknisyenSecenegi("ayse", 2, false),
+            Arama = "000016",
+        };
+
+        await o.Presenter.FiltreDegistiAsync();
+
+        var not = o.Gorunum.BosNotlari[^1];
+        Assert.NotNull(not);
+        Assert.Contains("Teknisyen = ayse", not);
+        Assert.Contains("Arama = \"000016\"", not);
+        Assert.Contains("Süzgeçleri temizle", not);
+    }
+
+    [Fact]
+    public async Task Yukle_emptyResultWithoutFilters_hasNoFilterNote()
+    {
+        var o = new Ortam();
+
+        await o.Presenter.YukleAsync();
+
+        Assert.Null(o.Gorunum.BosNotlari[^1]);
+    }
+
+    [Fact]
+    public async Task FiltreDegisti_rowsFound_clearsTheNote()
+    {
+        var o = new Ortam();
+        o.Depo.SatirEkle(1, "2026-000001");
+        await o.Presenter.YukleAsync();
+        o.Gorunum.Filtre = o.Gorunum.Filtre with { Arama = "yok-boyle-bir-sey" };
+        await o.Presenter.FiltreDegistiAsync();
+        o.Gorunum.Filtre = o.Gorunum.Filtre with { Arama = null };
+
+        await o.Presenter.FiltreDegistiAsync();
+
+        Assert.Null(o.Gorunum.BosNotlari[^1]);
     }
 
     [Fact]

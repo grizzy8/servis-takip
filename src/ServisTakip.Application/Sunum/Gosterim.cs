@@ -47,6 +47,44 @@ public static class Gosterim
             : $"{(onayli ? "Onaylı" : "Onaylanmamış")} kategori: {kategori.Ad} · Tahmini süre: {kategori.TahminiSureSaat} saat · Olası parça türleri: "
               + (kategori.ParcaTurleri.Count == 0 ? "-" : string.Join(", ", kategori.ParcaTurleri));
 
+    /// <summary>
+    /// İş emri listesinde etkin süzgeçlerin özeti; liste boş geldiğinde "neden boş" sorusunu yanıtlar. Hiç süzgeç
+    /// yoksa <c>null</c>. Teknisyen rolünde teknisyen süzgeci yoktur (kendi işleri zaten kısıtlıdır).
+    /// </summary>
+    public static string? SuzgecOzeti(IsEmriFiltreSecimi filtre, bool teknisyenMi)
+    {
+        var parcalar = new List<string>();
+        if (filtre.Durum.Durumlar is { Count: > 0 } durumlar)
+        {
+            parcalar.Add("Durum = " + string.Join(", ", durumlar.Select(DurumAdi)));
+        }
+
+        if (!teknisyenMi && (filtre.Teknisyen.TeknisyenId is not null || filtre.Teknisyen.SadeceAtanmamis))
+        {
+            parcalar.Add("Teknisyen = " + filtre.Teknisyen.Baslik);
+        }
+
+        if (filtre.Baslangic is { } bas)
+        {
+            parcalar.Add("Açılış ≥ " + bas.ToString("dd.MM.yyyy"));
+        }
+
+        if (filtre.Bitis is { } bit)
+        {
+            parcalar.Add("Açılış ≤ " + bit.ToString("dd.MM.yyyy"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtre.Arama))
+        {
+            parcalar.Add($"Arama = \"{filtre.Arama.Trim()}\"");
+        }
+
+        return parcalar.Count == 0
+            ? null
+            : "Kayıt bulunamadı. Etkin süzgeçler: " + string.Join("; ", parcalar)
+              + ". Tüm kayıtları görmek için \"Süzgeçleri temizle\"ye basın.";
+    }
+
     public static string RolAdi(Rol rol) => rol switch
     {
         Rol.Resepsiyon => "Resepsiyon",

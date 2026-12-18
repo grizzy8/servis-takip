@@ -136,14 +136,8 @@ public sealed class IsEmriListePresenter(
 
     private static IReadOnlyList<DurumSecenegi> DurumSecenekleri()
     {
-        var hepsi = Enum.GetValues<IsEmriDurumu>();
-        var secenekler = new List<DurumSecenegi>
-        {
-            new("Tüm durumlar", null),
-            new("Açık iş emirleri", [.. hepsi.Where(d => d != IsEmriDurumu.TeslimEdildi)]),
-        };
-        secenekler.AddRange(hepsi.Select(d => new DurumSecenegi(Gosterim.DurumAdi(d), [d])));
-        return secenekler;
+        // Çoklu seçim kutusunun maddeleri: her durum ayrı işaretlenir; hiçbiri işaretli değilse süzgeç yoktur (tüm durumlar).
+        return [.. Enum.GetValues<IsEmriDurumu>().Select(d => new DurumSecenegi(Gosterim.DurumAdi(d), [d]))];
     }
 
     private async Task<IReadOnlyList<TeknisyenSecenegi>> TeknisyenSecenekleriAsync(CancellationToken ct)
@@ -187,6 +181,8 @@ public sealed class IsEmriListePresenter(
 
             _sayfa = sonuc.Sayfa;
             _sayfaSayisi = Math.Max(1, sonuc.SayfaSayisi);
+            // Sonuç boşken hangi süzgeçlerin etkin olduğu söylenir; yoksa kullanıcı neden boş geldiğini anlayamaz.
+            gorunum.BosSonucNotuAyarla(sonuc.ToplamKayit == 0 ? Gosterim.SuzgecOzeti(filtre, TeknisyenMi) : null);
             gorunum.SatirlariGoster(sonuc.Satirlar, new SayfaBilgisi(_sayfa, _sayfaSayisi, sonuc.ToplamKayit), seciliId);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
