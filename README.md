@@ -84,18 +84,9 @@ dotnet run --project tools/DemoVeri -- --db servis_takip_demo --parola <demo-par
 
 Araç `resepsiyon1`, `teknisyen1` ve `teknisyen2` hesaplarını verdiğiniz parolayla oluşturur; boş olmayan veritabanına yazmaz. Gerçek yapay zekâ çağrısı yapmaz.
 
-## Kurulum paketi (setup.exe)
+## Kurulum
 
-Başka bir Windows bilgisayara kurulabilen paket üretmek için (Inno Setup 6 kurulu olmalı):
-
-```powershell
-dotnet user-secrets set "Neon:BaglantiDizesi" "<postgresql-adresi>" --project src/ServisTakip.UI
-powershell -ExecutionPolicy Bypass -File installer/derle.ps1
-```
-
-Betik uygulamayı self-contained (win-x64) yayınlar, bağlantı adresini exe'nin yanına `appsettings.local.json` olarak yazar ve `ServisTakip-Kurulum.exe` üretir (dosyanın yolu betiğin sonunda yazılır). Kurulum yönetici izni gerektirmeden kullanıcı klasörüne yapılabilir; sihirbaz isterseniz tüm kullanıcılar için kurulumu da sunar.
-
-Bağlantı dosyası paketin içinde düz metindir, paketi alan okuyabilir; bu yüzden paketi yalnızca paylaşmaya uygun bir veritabanı için üretin. Yapay zekâ anahtarı varsayılan olarak pakete konmaz (AI kapalı gelir); `-AiAnahtariniGom` ile konabilir, ancak anahtar da paketten okunabilir olur.
+Hazır Windows kurulum dosyası [Releases](https://github.com/grizzy8/servis-takip/releases) sayfasındadır; kurulum sırasında PostgreSQL bağlantı adresi sorulur. Kendiniz üretmek için Inno Setup 6 kuruluyken `installer/derle.ps1 -Genel` çalıştırılır.
 
 ## Test
 
