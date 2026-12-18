@@ -26,3 +26,6 @@ logs/
 # Kurulumda yazılan yerel bağlantı dosyası (sır içerir)
 appsettings.local.json
 **/appsettings.local.json
+
+# Kurulum paketi ara çıktıları (bağlantı dosyası sır içerir)
+artifacts/

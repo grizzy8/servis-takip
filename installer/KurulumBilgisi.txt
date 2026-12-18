@@ -1,0 +1,21 @@
+﻿SERVİS İŞ EMRİ TAKİBİ — KURULUM BİLGİSİ
+
+Bu kurulum, Windows Forms ile yazılmış servis iş emri takip uygulamasını bilgisayarınıza yükler.
+
+Gerekenler
+  • Windows 10 / 11 (64 bit). .NET ayrıca kurulmaz, uygulamanın içindedir.
+  • İnternet bağlantısı. Veriler bulutta barındırılan bir PostgreSQL veritabanında (Neon) tutulur; bu paket o veritabanına bağlanacak şekilde hazırlanmıştır, PostgreSQL ya da Docker kurmanız gerekmez.
+  • Yönetici hakkı gerekmez; uygulama kullanıcı klasörünüze kurulur.
+
+Demo hesapları (parolaların hepsi 1234)
+  • admin        Yönetici
+  • resepsiyon1  Resepsiyon
+  • teknisyen1   Teknisyen (Kemal Çelik)
+  • teknisyen2   Teknisyen (Burcu Tan)
+
+Bilmeniz gerekenler
+  • Veritabanındaki tüm müşteri ve cihaz kayıtları SAHTE demo verisidir; gerçek kişi bilgisi içermez.
+  • İlk açılışta bulut veritabanı uyuyor olabilir; bağlanması birkaç saniye sürebilir.
+  • Yapay zekâ (arıza sınıflandırma) bu pakette kapalıdır; kategori elle seçilir. Uygulamanın geri kalanı etkilenmez.
+  • Arayüz bileşenleri DevExpress deneme sürümüdür; açılışta bir deneme penceresi görünebilir, kapatıp devam edebilirsiniz.
+  • Günlük dosyaları %LOCALAPPDATA%\ServisTakip\logs klasörüne yazılır (parola içermez).
