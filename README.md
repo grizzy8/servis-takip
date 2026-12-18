@@ -17,7 +17,7 @@ Windows Forms masaüstü uygulamasıdır. Tüm akışı izler: arıza tespiti, f
 
 ## Teknolojiler
 
-C# / .NET 10, Windows Forms + DevExpress (WinForms ve Reporting), PostgreSQL 16 (Docker), Entity Framework Core, xUnit, Serilog, BCrypt.
+C# / .NET 10, Windows Forms + DevExpress (WinForms ve Reporting), PostgreSQL 16 (yerelde Docker; bulutta Neon gibi bir PostgreSQL de olur), Entity Framework Core, xUnit, Serilog, BCrypt.
 
 ## Mimari
 
@@ -41,7 +41,8 @@ Gereksinimler: Windows, .NET SDK 10, Docker Desktop, DevExpress WinForms 26.1 (3
 Copy-Item .env.example .env
 docker compose up -d
 
-# 2. Tabloları oluştur (bağlantı dizesini kendi değerlerinizle yazın)
+# 2. Tabloları oluştur (isteğe bağlı: uygulama açılışta şemayı kendisi de günceller)
+# Bağlantı dizesini kendi değerlerinizle yazın
 $env:SERVISTAKIP_DB = "Host=localhost;Port=5432;Database=servis_takip;Username=<kullanici>;Password=<parola>"
 dotnet tool restore
 dotnet ef database update --project src/ServisTakip.Infrastructure
@@ -61,6 +62,10 @@ dotnet run --project src/ServisTakip.UI
 
 İlk açılışta arıza kategorileri ve yukarıdaki yönetici hesabı oluşturulur. Günlük dosyaları `%LOCALAPPDATA%\ServisTakip\logs` altındadır.
 
+### Bulut veritabanıyla (Neon vb.)
+
+Docker ve `dotnet ef` adımları gerekmez. Sağlayıcının verdiği `postgresql://kullanici:parola@sunucu/veritabani?sslmode=require` adresi `ConnectionStrings:ServisTakip` değeri olarak doğrudan verilebilir (User Secrets, ortam değişkeni ya da exe'nin yanındaki `appsettings.local.json`). Uygulama adresi kendisi çözer ve açılışta şemayı kurar ya da günceller.
+
 ### Demo verisiyle
 
 Boş bir veritabanına uydurma müşteri, cihaz ve her durumda iş emri yüklemek için (1. ve 3. adımdan sonra):
@@ -70,6 +75,19 @@ dotnet run --project tools/DemoVeri -- --db servis_takip_demo --parola <demo-par
 ```
 
 Araç `resepsiyon1`, `teknisyen1` ve `teknisyen2` hesaplarını verdiğiniz parolayla oluşturur; boş olmayan veritabanına yazmaz. Gerçek yapay zekâ çağrısı yapmaz.
+
+## Kurulum paketi (setup.exe)
+
+Başka bir Windows bilgisayara kurulabilen paket üretmek için (Inno Setup 6 kurulu olmalı):
+
+```powershell
+dotnet user-secrets set "Neon:BaglantiDizesi" "<postgresql-adresi>" --project src/ServisTakip.UI
+powershell -ExecutionPolicy Bypass -File installer/derle.ps1
+```
+
+Betik uygulamayı self-contained (win-x64) yayınlar, bağlantı adresini exe'nin yanına `appsettings.local.json` olarak yazar ve `ServisTakip-Kurulum.exe` üretir (dosyanın yolu betiğin sonunda yazılır). Kurulum yönetici izni gerektirmeden kullanıcı klasörüne yapılabilir; sihirbaz isterseniz tüm kullanıcılar için kurulumu da sunar.
+
+Bağlantı dosyası paketin içinde düz metindir, paketi alan okuyabilir; bu yüzden paketi yalnızca paylaşmaya uygun bir veritabanı için üretin. Yapay zekâ anahtarı varsayılan olarak pakete konmaz (AI kapalı gelir); `-AiAnahtariniGom` ile konabilir, ancak anahtar da paketten okunabilir olur.
 
 ## Test
 
@@ -83,5 +101,5 @@ Entegrasyon testleri Docker'daki PostgreSQL'e bağlanır (her test kendi geçici
 
 - Alan kuralları uluslararası kaynaklarla karşılaştırıldı, Türkiye'deki bir servisle doğrulanmadı. Garanti süreleri gibi değerler koda gömülü değildir, kartlarda tanımlanır.
 - Yapay zekâya giden şikâyet metninde telefon, e-posta ve IMEI maskelenir; serbest metindeki ad-soyad maskelenmez. Gemini ücretsiz katmanında gönderilen metin Google tarafından ürün geliştirmede kullanılabilir; gerçek müşteri bilgisi girilmemelidir.
-- Teknisyen notunun AI ile düzenlenmesi (A3/A4) ve teknisyen performans raporu (R3) yapılmadı.
+- Teknisyen notunun AI ile düzenlenmesi ve teknisyen performans raporu yapılmadı.
 - Kabul fişindeki veri kaybı metni genel bir metindir; gerçek kullanımda işletmenin metni konmalıdır.
