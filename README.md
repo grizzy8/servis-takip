@@ -4,6 +4,14 @@
 
 Windows Forms masaüstü uygulamasıdır. Tüm akışı izler: arıza tespiti, fiyat teklifi, müşteri onayı, parça ve işçilik, ödeme, garanti, raporlar. Arıza şikayetini yapay zekâ ile sınıflandırır (öneri üretir, kararı insan verir).
 
+## Ekran görüntüleri
+
+Uydurma demo verisiyle:
+
+![İş emri listesi](docs/ekran/is-emri-listesi.png)
+
+![İş emri detayı](docs/ekran/is-emri-detayi.png)
+
 ## Özellikler
 
 - **Müşteri ve cihaz kartları:** telefon numarası normalleştirme ve tekrar uyarısı, IMEI/seri no, `Telefon` ve `Bilgisayar` cihaz türleri.
