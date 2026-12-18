@@ -177,6 +177,24 @@ public class MusteriFormPresenterTests
     }
 
     [Fact]
+    public async Task Kaydet_editModeRecordChangedSinceFormOpened_showsConflictMessageAndDoesNotSave()
+    {
+        var (presenter, gorunum, depo, _) = Kur(musteriId: 1);
+        var m = depo.Tohumla("Ali Veli", "0532 111 22 33");
+        await presenter.YukleAsync();
+        // Form açıkken başka bir kullanıcı kaydı değiştirdi: sürüm (xmin) ilerler.
+        typeof(ServisTakip.Domain.Varliklar.Musteri).GetProperty(nameof(m.Surum))!.SetValue(m, m.Surum + 1);
+        gorunum.AdSoyad = "Ali Veli (eski görüntüden)";
+        gorunum.Telefon = "0532 111 22 33";
+
+        await presenter.KaydetAsync();
+
+        Assert.Contains("başka bir kullanıcı", Assert.Single(gorunum.Hatalar));
+        Assert.Equal("Ali Veli", m.AdSoyad);
+        Assert.Empty(gorunum.Tamamlananlar);
+    }
+
+    [Fact]
     public async Task Yukle_newMode_doesNothing()
     {
         var (presenter, gorunum, _, _) = Kur();

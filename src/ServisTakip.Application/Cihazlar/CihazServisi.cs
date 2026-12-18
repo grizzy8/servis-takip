@@ -1,3 +1,4 @@
+using ServisTakip.Application.Hatalar;
 using ServisTakip.Application.Musteriler;
 using ServisTakip.Domain;
 using ServisTakip.Domain.Varliklar;
@@ -45,9 +46,10 @@ public sealed class CihazServisi(ICihazDeposu cihazlar, IMusteriDeposu musterile
         string? imei2,
         string? seriNo,
         bool tekrarOnayla = false,
+        uint? beklenenSurum = null,
         CancellationToken ct = default)
     {
-        var telefon = await TurluGetirAsync<Telefon>(id, ct);
+        var telefon = await TurluGetirAsync<Telefon>(id, beklenenSurum, ct);
         telefon.BilgiGuncelle(marka, model, seriNo);
         telefon.ImeiGuncelle(imei1, imei2);
         return await GuncelleAsync(telefon, tekrarOnayla, ct);
@@ -60,9 +62,10 @@ public sealed class CihazServisi(ICihazDeposu cihazlar, IMusteriDeposu musterile
         string? seriNo,
         string? donanimNotu,
         bool tekrarOnayla = false,
+        uint? beklenenSurum = null,
         CancellationToken ct = default)
     {
-        var bilgisayar = await TurluGetirAsync<Bilgisayar>(id, ct);
+        var bilgisayar = await TurluGetirAsync<Bilgisayar>(id, beklenenSurum, ct);
         bilgisayar.BilgiGuncelle(marka, model, seriNo);
         bilgisayar.DonanimNotuDegistir(donanimNotu);
         return await GuncelleAsync(bilgisayar, tekrarOnayla, ct);
@@ -85,11 +88,17 @@ public sealed class CihazServisi(ICihazDeposu cihazlar, IMusteriDeposu musterile
         }
     }
 
-    private async Task<T> TurluGetirAsync<T>(int id, CancellationToken ct)
+    private async Task<T> TurluGetirAsync<T>(int id, uint? beklenenSurum, CancellationToken ct)
         where T : Cihaz
     {
         var cihaz = await cihazlar.GetByIdAsync(id, ct)
             ?? throw new DomainKuraliException("Cihaz bulunamadı.");
+
+        // B4: form açıldıktan sonra kayıt başkası tarafından değiştirildiyse bu düzenleme reddedilir.
+        if (beklenenSurum is { } surum && cihaz.Surum != surum)
+        {
+            throw new EszamanliCakismaException();
+        }
 
         return cihaz as T
             ?? throw new DomainKuraliException($"Bu cihaz {typeof(T).Name.ToLowerInvariant()} değil; tür sonradan değiştirilemez.");

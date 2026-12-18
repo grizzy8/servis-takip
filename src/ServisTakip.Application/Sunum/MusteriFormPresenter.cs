@@ -14,6 +14,7 @@ public sealed class MusteriFormPresenter(
     Action<Exception>? gunluk = null)
 {
     private bool _mesgul;
+    private uint? _yuklenenSurum;
 
     public async Task YukleAsync(CancellationToken ct = default)
     {
@@ -25,6 +26,7 @@ public sealed class MusteriFormPresenter(
         try
         {
             var musteri = await servis.GetirAsync(id, ct) ?? throw new DomainKuraliException("Müşteri bulunamadı.");
+            _yuklenenSurum = musteri.Surum;
             gorunum.Doldur(musteri.AdSoyad, musteri.Telefon, musteri.Eposta, musteri.Not);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -78,7 +80,7 @@ public sealed class MusteriFormPresenter(
 
     private Task<MusteriKayitSonucu> KaydetVeyaTekrarSorAsync(bool tekrarOnayli, CancellationToken ct) =>
         musteriId is { } id
-            ? servis.GuncelleAsync(id, gorunum.AdSoyad, gorunum.Telefon, gorunum.Eposta, gorunum.Not, tekrarOnayli, ct)
+            ? servis.GuncelleAsync(id, gorunum.AdSoyad, gorunum.Telefon, gorunum.Eposta, gorunum.Not, tekrarOnayli, _yuklenenSurum, ct)
             : servis.EkleAsync(gorunum.AdSoyad, gorunum.Telefon, gorunum.Eposta, gorunum.Not, tekrarOnayli, ct);
 
     private static string Tanimla(Domain.Varliklar.Musteri m) => $"{m.AdSoyad} - {m.Telefon}{(m.Aktif ? "" : " (pasif)")}";

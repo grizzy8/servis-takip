@@ -19,6 +19,7 @@ public sealed class CihazFormPresenter(
 {
     private bool _mesgul;
     private CihazTuru? _duzenlenenTur;
+    private uint? _yuklenenSurum;
 
     public async Task YukleAsync(CancellationToken ct = default)
     {
@@ -31,6 +32,7 @@ public sealed class CihazFormPresenter(
         {
             var cihaz = await servis.GetirAsync(id, ct) ?? throw new DomainKuraliException("Cihaz bulunamadı.");
             _duzenlenenTur = cihaz.Tur;
+            _yuklenenSurum = cihaz.Surum;
             gorunum.Doldur(cihaz);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -90,11 +92,11 @@ public sealed class CihazFormPresenter(
             (CihazTuru.Telefon, null) => servis.TelefonEkleAsync(
                 musteriId, gorunum.Marka, gorunum.Model, gorunum.Imei1, gorunum.Imei2, gorunum.SeriNo, tekrarOnayli, ct),
             (CihazTuru.Telefon, { } id) => servis.TelefonGuncelleAsync(
-                id, gorunum.Marka, gorunum.Model, gorunum.Imei1, gorunum.Imei2, gorunum.SeriNo, tekrarOnayli, ct),
+                id, gorunum.Marka, gorunum.Model, gorunum.Imei1, gorunum.Imei2, gorunum.SeriNo, tekrarOnayli, _yuklenenSurum, ct),
             (_, null) => servis.BilgisayarEkleAsync(
                 musteriId, gorunum.Marka, gorunum.Model, gorunum.SeriNo, gorunum.DonanimNotu, tekrarOnayli, ct),
             (_, { } id) => servis.BilgisayarGuncelleAsync(
-                id, gorunum.Marka, gorunum.Model, gorunum.SeriNo, gorunum.DonanimNotu, tekrarOnayli, ct),
+                id, gorunum.Marka, gorunum.Model, gorunum.SeriNo, gorunum.DonanimNotu, tekrarOnayli, _yuklenenSurum, ct),
         };
         return await istek;
     }

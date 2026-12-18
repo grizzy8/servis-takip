@@ -1,3 +1,4 @@
+using ServisTakip.Application.Hatalar;
 using ServisTakip.Domain;
 using ServisTakip.Domain.Varliklar;
 
@@ -36,10 +37,17 @@ public sealed class MusteriServisi(IMusteriDeposu depo)
         string? eposta = null,
         string? not = null,
         bool tekrarTelefonuOnayla = false,
+        uint? beklenenSurum = null,
         CancellationToken ct = default)
     {
         var musteri = await depo.GetByIdAsync(id, ct)
             ?? throw new DomainKuraliException("Müşteri bulunamadı.");
+
+        // B4: form açıldıktan sonra kayıt başkası tarafından değiştirildiyse bu düzenleme reddedilir.
+        if (beklenenSurum is { } surum && musteri.Surum != surum)
+        {
+            throw new EszamanliCakismaException();
+        }
 
         musteri.AdSoyadDegistir(adSoyad);
         musteri.TelefonDegistir(telefon);
