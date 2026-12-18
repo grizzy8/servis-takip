@@ -1,6 +1,8 @@
 # Servis Takip
 
-Telefon ve bilgisayar servisleri için Windows Forms **iş emri takip uygulaması**. Cihaz kabulünden teslime kadar tüm akışı izler: arıza tespiti, fiyat teklifi, müşteri onayı, parça ve işçilik, ödeme, garanti, raporlar. Arıza şikayetini yapay zekâ ile sınıflandırır (öneri üretir, kararı insan verir).
+> Telefon ve bilgisayar servisleri için iş emri takip uygulaması: cihaz kabulünden teslimine kadar arıza, fiyat, parça, ödeme ve garanti kayıtlarını tek yerde tutar.
+
+Windows Forms masaüstü uygulamasıdır. Tüm akışı izler: arıza tespiti, fiyat teklifi, müşteri onayı, parça ve işçilik, ödeme, garanti, raporlar. Arıza şikayetini yapay zekâ ile sınıflandırır (öneri üretir, kararı insan verir).
 
 ## Özellikler
 
