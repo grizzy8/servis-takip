@@ -84,9 +84,9 @@ dotnet run --project tools/DemoVeri -- --db servis_takip_demo --parola <demo-par
 
 Araç `resepsiyon1`, `teknisyen1` ve `teknisyen2` hesaplarını verdiğiniz parolayla oluşturur; boş olmayan veritabanına yazmaz. Gerçek yapay zekâ çağrısı yapmaz.
 
-## Kurulum
+## Kurulum paketi
 
-Hazır Windows kurulum dosyası [Releases](https://github.com/grizzy8/servis-takip/releases) sayfasındadır; kurulum sırasında PostgreSQL bağlantı adresi sorulur. Kendiniz üretmek için Inno Setup 6 kuruluyken `installer/derle.ps1 -Genel` çalıştırılır.
+Hazır kurulum dosyası dağıtılmaz: DevExpress bileşenlerinin lisans şartları deneme sürümüyle dağıtıma izin vermez. Kendi lisansınız ya da denemenizle kurulum dosyasını üretmek için Inno Setup 6 kuruluyken `installer/derle.ps1 -Genel` çalıştırın; kurulum sırasında PostgreSQL bağlantı adresi sorulur.
 
 ## Test
 
