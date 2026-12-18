@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -18,6 +19,7 @@ using ServisTakip.Infrastructure.Cihazlar;
 using ServisTakip.Infrastructure.IsEmirleri;
 using ServisTakip.Infrastructure.Kimlik;
 using ServisTakip.Infrastructure.Musteriler;
+using ServisTakip.Infrastructure.Persistence;
 using ServisTakip.Infrastructure.Depolar;
 using ServisTakip.Infrastructure.Tohum;
 using ServisTakip.Infrastructure.Yonetim;
@@ -58,6 +60,8 @@ internal static class Program
             {
                 try
                 {
+                    VeritabaniHazirlayici.SemayiGuncelleAsync(
+                        host.Services.GetRequiredService<IDbContextFactory<ServisTakipDbContext>>()).GetAwaiter().GetResult();
                     var tohumSonucu = host.Services.GetRequiredService<VeriTohumlayici>()
                         .TohumlaAsync(host.Services.GetRequiredService<TohumSecenekleri>()).GetAwaiter().GetResult();
                     TohumSonucunuBildir(tohumSonucu);
@@ -123,7 +127,9 @@ internal static class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
 
-        // Bağlantı dizesi repoda değil, User Secrets'ta ya da ortam değişkenindedir (G8).
+        // Bağlantı dizesi repoda değil: kurulumda exe'nin yanına yazılan appsettings.local.json, User Secrets ya da ortam
+        // değişkenindedir (G8). Kurulu bir uygulamada yalnızca ilki vardır; geliştirmede User Secrets onu geçer.
+        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.local.json"), optional: true, reloadOnChange: false);
         builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
         // Ortam değişkeni ve komut satırı User Secrets'tan sonra yeniden eklenir: açıkça verilen değer (örn. demo veritabanı) kazanır.
         builder.Configuration.AddEnvironmentVariables();

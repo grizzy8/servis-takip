@@ -41,7 +41,8 @@ public static class ServiceCollectionExtensions
                 + "ortam değişkeni (ConnectionStrings__ServisTakip) olarak verilmelidir.");
         }
 
-        services.AddDbContextFactory<ServisTakipDbContext>(secenekler => secenekler.UseNpgsql(baglantiDizesi));
+        var cozulmus = BaglantiDizesiCozucu.Coz(baglantiDizesi);
+        services.AddDbContextFactory<ServisTakipDbContext>(secenekler => secenekler.UseNpgsql(cozulmus));
         return services;
     }
 

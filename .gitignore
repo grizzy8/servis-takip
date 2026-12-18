@@ -22,3 +22,7 @@ logs/
 # IDE
 .idea/
 .vscode/
+
+# Kurulumda yazılan yerel bağlantı dosyası (sır içerir)
+appsettings.local.json
+**/appsettings.local.json
