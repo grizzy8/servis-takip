@@ -163,7 +163,7 @@ public class IsEmriIslemServisiTests
         var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
             o.Servis.DurumDegistirAsync(new DurumDegistirmeIstegi(100, IsEmriDurumu.TeslimEdildi), Resepsiyon));
 
-        Assert.Contains("Bakiye kapanmadan", hata.Message);
+        Assert.Contains("Kalan bakiye ödenmeden", hata.Message);
         Assert.Equal(IsEmriDurumu.Hazir, o.IsEmri.Durum);
     }
 

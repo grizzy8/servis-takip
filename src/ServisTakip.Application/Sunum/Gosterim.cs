@@ -37,11 +37,14 @@ public static class Gosterim
         _ => "AI önerisi henüz alınmadı.",
     };
 
-    /// <summary>Onaylı kategorinin süre ve olası parça türleri (A1): modelden değil, kategori tablosundan gelir.</summary>
-    public static string KategoriOzeti(KategoriBilgisi? kategori) =>
+    /// <summary>
+    /// Kategorinin süre ve olası parça türleri (A1): modelden değil, kategori tablosundan gelir. <paramref name="onayli"/>
+    /// false ise kategori yalnızca öneri/seçimdir; henüz onaylanmamış olduğu başlıkta söylenir.
+    /// </summary>
+    public static string KategoriOzeti(KategoriBilgisi? kategori, bool onayli = true) =>
         kategori is null
             ? "Onaylı kategori yok."
-            : $"Onaylı kategori: {kategori.Ad} · Tahmini süre: {kategori.TahminiSureSaat} saat · Olası parça türleri: "
+            : $"{(onayli ? "Onaylı" : "Onaylanmamış")} kategori: {kategori.Ad} · Tahmini süre: {kategori.TahminiSureSaat} saat · Olası parça türleri: "
               + (kategori.ParcaTurleri.Count == 0 ? "-" : string.Join(", ", kategori.ParcaTurleri));
 
     public static string RolAdi(Rol rol) => rol switch

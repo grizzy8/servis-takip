@@ -248,7 +248,7 @@ public sealed class IsEmriDetayPresenter(
         var kalem = await KalemEylemleriniBelirleAsync(rol, kendiIsEmri, kilitli, ct);
         // Teknisyenin yalnızca kendi iş emrini açabilmesini servis zaten denetler; teslim edilmiş iş emri salt okunurdur.
         var aiEylemleri = new AiEylemleri(ai.Etkin, detay.Durum != IsEmriDurumu.TeslimEdildi, await kategoriBilgi.ListeleAsync(ct));
-        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli, kalem, aiEylemleri);
+        return new DetayEylemleri(gecisler, atanabilir, tespit, rol == Rol.Yonetici && kilitli, kalem, aiEylemleri, TespitIpucuGoster: rol != Rol.Resepsiyon);
     }
 
     private async Task<KalemEylemleri> KalemEylemleriniBelirleAsync(Rol rol, bool kendiIsEmri, bool kilitli, CancellationToken ct)

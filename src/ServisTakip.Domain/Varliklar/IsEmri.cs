@@ -306,7 +306,7 @@ public sealed class IsEmri
 
         if (rol != Rol.Yonetici)
         {
-            throw new DomainKuraliException("Bakiye kapanmadan teslim edilemez; yalnızca yönetici neden girerek teslim edebilir.");
+            throw new DomainKuraliException("Kalan bakiye ödenmeden teslim edilemez. Önce Ödemeler sekmesinden kalan tutarı tahsil edin.");
         }
 
         if (string.IsNullOrWhiteSpace(yoneticiNedeni))

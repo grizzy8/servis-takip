@@ -30,6 +30,7 @@ public sealed class IsEmriAiPaneli : XtraUserControl
     private readonly LabelControl _ozet = new() { Text = " ", AutoSizeMode = LabelAutoSizeMode.Vertical };
 
     private IReadOnlyList<KategoriBilgisi> _secenekler = [];
+    private int? _onayliKategoriId;
 
     public IsEmriAiPaneli()
     {
@@ -53,6 +54,14 @@ public sealed class IsEmriAiPaneli : XtraUserControl
         Controls.AddRange([_uyari, _durum, _oneriAl, _kapaliNotu, _kategoriEtiketi, _kategori, _onayla, _ozet]);
 
         _oneriAl.Click += (_, _) => AiOneriIstendi?.Invoke();
+        // Listeden seçilen kategorinin süre ve parça türleri onaydan önce de görünsün.
+        _kategori.SelectedIndexChanged += (_, _) =>
+        {
+            if (SeciliKategori() is { } secili)
+            {
+                _ozet.Text = Gosterim.KategoriOzeti(secili, onayli: secili.Id == _onayliKategoriId);
+            }
+        };
         _onayla.Click += (_, _) =>
         {
             if (SeciliKategori() is not { } secilen)
@@ -89,7 +98,10 @@ public sealed class IsEmriAiPaneli : XtraUserControl
         var kesinSonuc = detay.AiDurum is AiSonucDurumu.Onerildi or AiSonucDurumu.EminDegil;
 
         _durum.Text = Gosterim.AiDurumMetni(detay.AiDurum, oneri?.Ad);
-        _ozet.Text = Gosterim.KategoriOzeti(onayli);
+        _onayliKategoriId = onayli?.Id;
+        _ozet.Text = onayli is null && oneri is not null
+            ? Gosterim.KategoriOzeti(oneri, onayli: false)
+            : Gosterim.KategoriOzeti(onayli);
 
         _oneriAl.Visible = ai.Degistirilebilir && ai.AiEtkin && !kesinSonuc;
         _kapaliNotu.Visible = ai.Degistirilebilir && !ai.AiEtkin;

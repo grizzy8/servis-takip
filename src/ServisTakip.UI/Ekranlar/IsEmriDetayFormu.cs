@@ -295,7 +295,9 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         _tahmini.Properties.ReadOnly = !eylemler.TespitDuzenlenebilir;
         _tespitKaydet.Visible = eylemler.TespitDuzenlenebilir;
         _kilitNedeniOgesi.Visibility = eylemler.TespitKilitNedeniGerekli ? LayoutVisibility.Always : LayoutVisibility.Never;
-        _tespitIpucuOgesi.Visibility = eylemler.TespitDuzenlenebilir ? LayoutVisibility.Never : LayoutVisibility.Always;
+        _tespitIpucuOgesi.Visibility = eylemler.TespitDuzenlenebilir || !eylemler.TespitIpucuGoster
+            ? LayoutVisibility.Never
+            : LayoutVisibility.Always;
         _tespitIpucu.Text = detay.Durum == IsEmriDurumu.Beklemede
             ? "Arıza tespiti, iş emri incelemeye alındıktan sonra girilir."
             : "Bu iş emrinde arıza tespiti düzenlenemez (yetki ya da kapanmış iş emri).";

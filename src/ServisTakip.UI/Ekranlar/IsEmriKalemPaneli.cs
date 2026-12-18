@@ -192,7 +192,15 @@ public sealed class IsEmriKalemPaneli : XtraUserControl
                 return;
             }
 
-            ParcaEkleIstendi?.Invoke(secenek.Id, (int)_adet.Value);
+            // Kutu 1'e çekmesin diye alt sınır 0'dır; sıfır ve eksi değerler burada açıkça reddedilir.
+            var adet = (int)_adet.Value;
+            if (adet < 1)
+            {
+                Uyar("Adet en az 1 olmalıdır.");
+                return;
+            }
+
+            ParcaEkleIstendi?.Invoke(secenek.Id, adet);
         };
         _parcaKaldir.Click += (_, _) =>
         {
@@ -258,7 +266,7 @@ public sealed class IsEmriKalemPaneli : XtraUserControl
     private void AlanlariAyarla()
     {
         _adet.Properties.IsFloatValue = false;
-        _adet.Properties.MinValue = 1;
+        _adet.Properties.MinValue = 0;
         _adet.Properties.MaxValue = AlanSinirlari.EnCokStok;
         _adet.Properties.Mask.EditMask = "d";
         _adet.Properties.Mask.UseMaskAsDisplayFormat = true;

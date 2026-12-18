@@ -254,6 +254,6 @@ public class ParcaKullanimVeritabaniTests(PostgresFixture db)
         var hata = await Assert.ThrowsAsync<DomainKuraliException>(() =>
             o.Islem.DurumDegistirAsync(new DurumDegistirmeIstegi(isEmriId, IsEmriDurumu.TeslimEdildi), o.Resepsiyon));
 
-        Assert.Contains("Bakiye kapanmadan", hata.Message);
+        Assert.Contains("Kalan bakiye ödenmeden", hata.Message);
     }
 }

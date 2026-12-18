@@ -17,13 +17,15 @@ public sealed record AtamaSecenegi(int TeknisyenId, string AdSoyad);
 /// <param name="AtanabilirTeknisyenler">null: atama yapılamaz (ekranda gizlenir).</param>
 /// <param name="TespitDuzenlenebilir">Arıza tespiti ve tahmini ücret girilebilir mi.</param>
 /// <param name="TespitKilitNedeniGerekli">Kapanmış iş emrinde yönetici değiştiriyor; neden zorunlu (B2).</param>
+/// <param name="TespitIpucuGoster">Tespit alanı kapalıyken "düzenlenemez" ipucu gösterilsin mi; Resepsiyon'da gösterilmez (alan yalnızca okunur).</param>
 public sealed record DetayEylemleri(
     IReadOnlyList<DurumGecisSecenegi> Gecisler,
     IReadOnlyList<AtamaSecenegi>? AtanabilirTeknisyenler,
     bool TespitDuzenlenebilir,
     bool TespitKilitNedeniGerekli,
     KalemEylemleri Kalem,
-    AiEylemleri Ai);
+    AiEylemleri Ai,
+    bool TespitIpucuGoster = true);
 
 /// <summary>Parça, hizmet ve ödeme eylemleri (E5).</summary>
 /// <param name="Duzenlenebilir">Parça/hizmet eklenip kaldırılabilir (Teknisyen: kendi açık iş emri; Yönetici: her iş emri).</param>

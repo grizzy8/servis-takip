@@ -187,6 +187,18 @@ public class IsEmriSorguVeritabaniTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task Listele_technicianFilterWithOrderNumberSearch_findsTheTechniciansOrderAndOnlyThat()
+    {
+        var o = await KurAsync();
+
+        // O3 teknisyenin işi: numarasıyla aranınca teknisyen süzgeciyle birlikte de bulunur.
+        Assert.Equal([o.O3], Idler(await o.Sorgu.ListeleAsync(new IsEmriListeIstegi(TeknisyenId: o.TeknisyenId, Arama: "000003"))));
+
+        // O2 atanmamış: aynı süzgeçle numarasıyla aransa da gelmez (süzgeçler ile arama VE ile birleşir).
+        Assert.Empty((await o.Sorgu.ListeleAsync(new IsEmriListeIstegi(TeknisyenId: o.TeknisyenId, Arama: "000002"))).Satirlar);
+    }
+
+    [Fact]
     public async Task Listele_dateRange_usesTurkishLocalDays()
     {
         var o = await KurAsync();

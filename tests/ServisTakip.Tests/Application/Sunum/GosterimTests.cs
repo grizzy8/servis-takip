@@ -76,6 +76,12 @@ public class GosterimTests
             Gosterim.KategoriOzeti(new KategoriBilgisi(1, "Ekran", 3, ["Cam", "LCD"], true)));
 
     [Fact]
+    public void KategoriOzeti_unconfirmedSuggestion_showsHoursAndPartTypesButSaysNotConfirmed() =>
+        Assert.Equal(
+            "Onaylanmamış kategori: Ekran · Tahmini süre: 3 saat · Olası parça türleri: Cam, LCD",
+            Gosterim.KategoriOzeti(new KategoriBilgisi(1, "Ekran", 3, ["Cam", "LCD"], true), onayli: false));
+
+    [Fact]
     public void KategoriOzeti_withoutPartTypes_showsDash() =>
         Assert.Equal(
             "Onaylı kategori: Yazılım · Tahmini süre: 1 saat · Olası parça türleri: -",

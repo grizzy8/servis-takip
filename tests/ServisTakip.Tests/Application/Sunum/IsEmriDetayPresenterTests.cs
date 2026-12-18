@@ -269,6 +269,17 @@ public class IsEmriDetayPresenterTests
         Assert.NotNull(e.AtanabilirTeknisyenler);
         Assert.Equal([IsEmriDurumu.Iptal], e.Gecisler.Select(g => g.Hedef));
         Assert.False(e.TespitDuzenlenebilir);
+        Assert.False(e.TespitIpucuGoster); // Resepsiyon'a "düzenlenemez" ipucu gösterilmez; alan yalnızca okunur
+    }
+
+    [Fact]
+    public async Task Yukle_technician_stillGetsFindingsHintWhenFieldIsClosed()
+    {
+        var o = new Ortam(Teknisyen, IsEmriDurumu.Beklemede);
+
+        await o.Presenter.YukleAsync();
+
+        Assert.True(o.Gorunum.Son.Eylemler.TespitIpucuGoster);
     }
 
     [Fact]
@@ -602,7 +613,7 @@ public class IsEmriDetayPresenterTests
         yon.Gorunum.Sec(IsEmriDurumu.TeslimEdildi);
 
         await resp.Presenter.DurumDegistirAsync();
-        Assert.Equal(["Bakiye kapanmadan teslim edilemez; yalnızca yönetici neden girerek teslim edebilir."], resp.Gorunum.Hatalar);
+        Assert.Equal(["Kalan bakiye ödenmeden teslim edilemez. Önce Ödemeler sekmesinden kalan tutarı tahsil edin."], resp.Gorunum.Hatalar);
         Assert.Equal(IsEmriDurumu.Hazir, resp.IsEmri.Durum);
 
         await yon.Presenter.DurumDegistirAsync();
