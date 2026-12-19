@@ -40,6 +40,17 @@ C# / .NET 10, Windows Forms + DevExpress (WinForms ve Reporting), PostgreSQL 16 
 
 Ekranlar MVP düzenindedir: karar veren kod presenter'dadır ve sahte görünümle test edilir, form yalnızca gösterir. Önemli kurallar: alt kayıt yazan işlemler tek transaction'da `IsEmri` satırını kilitleyerek başlar, stok düşümü atomik koşullu güncellemedir, tarih-saat UTC saklanır ve ekranda Türkiye saatiyle gösterilir, para `decimal`'dir.
 
+## Belgeler
+
+| Belge | İçerik |
+| --- | --- |
+| [Proje anlatımı](docs/proje-anlatimi.md) | Mimari, roller ve yetkiler, ekranlar, iş kuralları, sınırlar |
+| [Gereksinimler](docs/gereksinimler.md) | Kurallar ve uygulanma durumları; kod yorumlarındaki `B2`, `O1` gibi kimlikler buradadır |
+| [Veri modeli](docs/veri-modeli.md) | Tablolar, kısıtlar, indeksler, eşzamanlılık |
+| [Alan sözlüğü](docs/alan-sozlugu.md) | Terimler ve iş emri durumları |
+| [Neon ve kurulum](docs/neon-ve-kurulum.md) | Bulut veritabanı ve kurulum paketi üretimi |
+| [Kaynaklar](docs/kaynaklar.md) | Alan araştırmasının kaynakları |
+
 ## Çalıştırma
 
 Gereksinimler: Windows, .NET SDK 10, Docker Desktop, DevExpress WinForms 26.1 (30 günlük deneme yeterlidir; lisans ya da deneme kurulumu ve NuGet kaynağı DevExpress hesabınızdan yapılır, repoda yoktur).
@@ -86,7 +97,7 @@ Araç `resepsiyon1`, `teknisyen1` ve `teknisyen2` hesaplarını verdiğiniz paro
 
 ## Kurulum paketi
 
-Hazır kurulum dosyası dağıtılmaz: DevExpress bileşenlerinin lisans şartları deneme sürümüyle dağıtıma izin vermez. Kendi lisansınız ya da denemenizle kurulum dosyasını üretmek için Inno Setup 6 kuruluyken `installer/derle.ps1 -Genel` çalıştırın; kurulum sırasında PostgreSQL bağlantı adresi sorulur.
+Hazır kurulum dosyası dağıtılmaz: DevExpress bileşenlerinin lisans şartları deneme sürümüyle dağıtıma izin vermez. Kendi lisansınız ya da denemenizle kurulum dosyasını üretmek için Inno Setup 6 kuruluyken `installer/derle.ps1 -Genel` çalıştırın (çıktı: `artifacts/kurulum/genel`); kurulum sırasında PostgreSQL bağlantı adresi sorulur.
 
 ## Test
 
