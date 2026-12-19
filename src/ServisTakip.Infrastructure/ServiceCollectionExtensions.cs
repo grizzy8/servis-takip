@@ -29,7 +29,7 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Veri erişimini kaydeder. <see cref="ServisTakipDbContext"/> doğrudan değil, işlem başına kısa ömürlü
-    /// bağlam üreten <see cref="IDbContextFactory{TContext}"/> ile kullanılır (04 B6). Bağlantı dizesi
+    /// bağlam üreten <see cref="IDbContextFactory{TContext}"/> ile kullanılır (docs/gereksinimler.md B6). Bağlantı dizesi
     /// eksikse uygulama açılışta anlaşılır bir hatayla durur; sır kaynak koda yazılmaz (G8).
     /// </summary>
     public static IServiceCollection AddServisTakipVeriErisimi(this IServiceCollection services, string? baglantiDizesi)

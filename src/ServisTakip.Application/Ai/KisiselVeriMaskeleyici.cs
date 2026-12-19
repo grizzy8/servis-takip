@@ -4,7 +4,7 @@ namespace ServisTakip.Application.Ai;
 
 /// <summary>
 /// AI'ya giden her metinde telefon, e-posta ve IMEI kalıplarını maskeler (A6). Yalnızca kalıp yakalar:
-/// serbest metindeki ad-soyad yakalanmaz (bilinen sınır, 01-konu-ve-kapsam.md). Güvenli tarafta kalmak için
+/// serbest metindeki ad-soyad yakalanmaz (bilinen sınır, docs/proje-anlatimi.md). Güvenli tarafta kalmak için
 /// 7 ve üzeri rakamlık her dizi maskelenir; bu yüzden tarih gibi uzun rakam dizileri de maskelenebilir.
 /// </summary>
 public static partial class KisiselVeriMaskeleyici

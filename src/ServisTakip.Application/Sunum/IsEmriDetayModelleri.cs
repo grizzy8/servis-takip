@@ -27,7 +27,7 @@ public sealed record DetayEylemleri(
     AiEylemleri Ai,
     bool TespitIpucuGoster = true);
 
-/// <summary>Parça, hizmet ve ödeme eylemleri (E5).</summary>
+/// <summary>Parça, hizmet ve ödeme eylemleri (P3, P4, H2, O3).</summary>
 /// <param name="Duzenlenebilir">Parça/hizmet eklenip kaldırılabilir (Teknisyen: kendi açık iş emri; Yönetici: her iş emri).</param>
 /// <param name="KilitNedeniGerekli">Kapanmış iş emrini yönetici değiştiriyor; neden zorunlu (B2).</param>
 /// <param name="OdemeEklenebilir">Yalnızca Resepsiyon ve Yönetici; kapanmış iş emrine de (iade için) eklenebilir.</param>
@@ -39,7 +39,7 @@ public sealed record KalemEylemleri(
     IReadOnlyList<ParcaSecenegi> Parcalar,
     IReadOnlyList<HizmetSecenegi> Hizmetler);
 
-/// <summary>AI önerisi ve kategori onayı (E6).</summary>
+/// <summary>AI önerisi ve kategori onayı (A2).</summary>
 /// <param name="AiEtkin">Sağlayıcı yapılandırılmış mı; değilse öneri düğmesi kapalı, kategori elle seçilir (A5).</param>
 /// <param name="Degistirilebilir">Öneri alınabilir ve kategori onaylanabilir (teslim edilmemiş; teknisyen için kendi iş emri).</param>
 /// <param name="Kategoriler">Tüm kategoriler (pasifler işaretli; eski onayların adı görünsün). Seçenek olarak yalnızca aktifler sunulur.</param>

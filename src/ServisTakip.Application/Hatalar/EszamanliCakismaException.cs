@@ -1,7 +1,7 @@
 namespace ServisTakip.Application.Hatalar;
 
 /// <summary>
-/// Kayıt, siz düzenlerken başka bir kullanıcı tarafından değiştirildiğinde fırlatılır (04 B4).
+/// Kayıt, siz düzenlerken başka bir kullanıcı tarafından değiştirildiğinde fırlatılır (docs/gereksinimler.md B4).
 /// Servisler EF Core'un eşzamanlılık hatasını bu tipe çevirir; böylece üst katmanlar EF'e bağlanmaz.
 /// </summary>
 public sealed class EszamanliCakismaException : Exception

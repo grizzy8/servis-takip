@@ -20,7 +20,7 @@ internal sealed class StokHareketiConfiguration : IEntityTypeConfiguration<StokH
                 + "OR (\"Tur\" = 'IsEmriGeriAlma' AND \"Miktar\" > 0) "
                 + "OR (\"Tur\" = 'Duzeltme' AND \"Miktar\" <> 0)");
 
-            // Yalnızca iş emri hareketlerinde IsEmriId dolu olur (05 §3 not).
+            // Yalnızca iş emri hareketlerinde IsEmriId dolu olur (docs/veri-modeli.md §3 not).
             t.HasCheckConstraint(
                 "CK_StokHareketi_IsEmriTutarliligi",
                 "(\"Tur\" IN ('IsEmriKullanim', 'IsEmriGeriAlma')) = (\"IsEmriId\" IS NOT NULL)");

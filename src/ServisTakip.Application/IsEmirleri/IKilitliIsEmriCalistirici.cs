@@ -1,7 +1,7 @@
 namespace ServisTakip.Application.IsEmirleri;
 
 /// <summary>
-/// İş emrini <c>SELECT ... FOR UPDATE</c> ile kilitleyip tek transaction içinde çalıştırır (05 §9). Aynı iş emrine
+/// İş emrini <c>SELECT ... FOR UPDATE</c> ile kilitleyip tek transaction içinde çalıştırır (docs/veri-modeli.md §9). Aynı iş emrine
 /// aynı anda gelen işlemler sırayla çalışır; böylece bakiye hesabı ile durum geçişi arasına başka bir ödeme,
 /// parça ya da geçiş giremez. Kilit sırası: önce iş emri, sonra parça.
 /// </summary>

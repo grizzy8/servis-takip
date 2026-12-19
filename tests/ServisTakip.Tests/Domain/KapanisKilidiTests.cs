@@ -4,7 +4,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Domain;
 
-/// <summary>04 B2: kapanis kilidi ve yonetici override'i (neden zorunlu, izlenir).</summary>
+/// <summary>docs/gereksinimler.md B2: kapanis kilidi ve yonetici override'i (neden zorunlu, izlenir).</summary>
 public class KapanisKilidiTests
 {
     private static readonly DateTime Simdi = new(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);

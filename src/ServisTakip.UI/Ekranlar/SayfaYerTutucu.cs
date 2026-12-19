@@ -3,7 +3,7 @@ using ServisTakip.Application.Sunum;
 
 namespace ServisTakip.UI.Ekranlar;
 
-/// <summary>Henüz yazılmamış bir sayfanın yerini tutar; ilgili adımda (E2-E7) gerçek ekranla değiştirilir.</summary>
+/// <summary>Gerçek ekranı kaydedilmemiş bir sayfanın yerini tutar.</summary>
 public sealed class SayfaYerTutucu : XtraUserControl
 {
     public SayfaYerTutucu(MenuOgesi oge)

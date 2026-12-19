@@ -7,7 +7,7 @@ namespace ServisTakip.Application.Cihazlar;
 
 /// <summary>
 /// Cihaz ekleme, düzenleme ve listeleme (C1-C4). Cihazın sahibini değiştiren bir metot bilerek yoktur (C5):
-/// yeni sahip için yeni cihaz kaydı açılır. Pasifleştirme açık iş emri kuralıyla C8'de.
+/// yeni sahip için yeni cihaz kaydı açılır. Pasifleştirme <c>KayitDurumServisi</c>'ndedir (C4).
 /// </summary>
 public sealed class CihazServisi(ICihazDeposu cihazlar, IMusteriDeposu musteriler)
 {

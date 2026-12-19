@@ -17,6 +17,6 @@ public sealed class KategoriParcaEslemesi
 
     public int ArizaKategorisiId { get; private set; }
 
-    /// <summary><see cref="Parca.ParcaTuru"/> ile eşleşir (FK yok; bilinen sınır, 05 §11).</summary>
+    /// <summary><see cref="Parca.ParcaTuru"/> ile eşleşir (FK yok; bilinen sınır, docs/veri-modeli.md §11).</summary>
     public string ParcaTuru { get; private set; } = null!;
 }

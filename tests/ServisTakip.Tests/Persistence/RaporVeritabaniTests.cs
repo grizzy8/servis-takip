@@ -17,7 +17,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>F2 gerçek PostgreSQL üzerinde: R1 ödemeler, R2 açık iş emirleri, R4 parça kullanımı.</summary>
+/// <summary>Raporlar gerçek PostgreSQL üzerinde: R1 ödemeler, R2 açık iş emirleri, R4 parça kullanımı.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class RaporVeritabaniTests(PostgresFixture db)
 {

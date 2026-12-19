@@ -2,7 +2,7 @@ namespace ServisTakip.Domain.Hesaplama;
 
 /// <summary>
 /// Garanti bitişi (GR1): teslim tarihi + garanti süresi (gün). Süre 0 ise garanti dışıdır.
-/// Bitiş anının kendisi hâlâ kapsam içi sayılır (varsayım; 04'te sınır belirtilmemiş).
+/// Bitiş anının kendisi hâlâ kapsam içi sayılır.
 /// </summary>
 public static class Garanti
 {

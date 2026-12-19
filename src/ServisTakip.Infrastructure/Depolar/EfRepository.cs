@@ -7,7 +7,7 @@ namespace ServisTakip.Infrastructure.Depolar;
 
 /// <summary>
 /// Genel EF Core deposu. Her çağrı kendi kısa ömürlü <see cref="ServisTakipDbContext"/> bağlamını açar
-/// (04 B6); nesneler çağrılar arasında izlenmez, güncelleme "ayrık nesne" olarak yazılır.
+/// (docs/gereksinimler.md B6); nesneler çağrılar arasında izlenmez, güncelleme "ayrık nesne" olarak yazılır.
 /// </summary>
 public class EfRepository<T>(IDbContextFactory<ServisTakipDbContext> fabrika) : IRepository<T>
     where T : class

@@ -684,7 +684,7 @@ public class IsEmriDetayPresenterTests
         Assert.Equal(IsEmriSonucu.Onarildi, o.IsEmri.Sonuc);
     }
 
-    // ---------- Parça, hizmet, ödeme eylemleri (E5) ----------
+    // ---------- Parça, hizmet, ödeme eylemleri (P3, P4, H2, O3) ----------
 
     [Fact]
     public async Task Yukle_technicianOwnOpenOrder_canEditItemsSeesOnlyActiveCatalogButCannotTakePayments()
@@ -900,7 +900,7 @@ public class IsEmriDetayPresenterTests
         Assert.Single(o.Hizmetler);
     }
 
-    // ---------- AI önerisi ve kategori (E6) ----------
+    // ---------- AI önerisi ve kategori (A2) ----------
 
     [Fact]
     public async Task Yukle_aiPanel_listsCategoriesWithHoursAndPartTypesAndFlagsPassiveOnes()

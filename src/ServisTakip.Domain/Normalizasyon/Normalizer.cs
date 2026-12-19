@@ -4,7 +4,7 @@ using System.Text;
 namespace ServisTakip.Domain.Normalizasyon;
 
 /// <summary>
-/// Kayıttan önce uygulanan normalizasyon kuralları (05-veri-modeli.md §8).
+/// Kayıttan önce uygulanan normalizasyon kuralları (docs/veri-modeli.md §8).
 /// Collation ya da ILIKE'a güvenilmez; her kural burada, tek yerde durur.
 /// </summary>
 public static class Normalizer

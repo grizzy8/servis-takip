@@ -6,8 +6,7 @@ using static ServisTakip.Tests.Persistence.PostgresFixtureExtensions;
 namespace ServisTakip.Tests.Persistence;
 
 /// <summary>
-/// 07-teknoloji-degerlendirmesi.md riski: bilesik FK (OncekiIsEmriId, CihazId) icinde CihazId ortak sutundur;
-/// iliski degistirilirken EF CihazId'yi bozmamali.
+/// bilesik FK (OncekiIsEmriId, CihazId) icinde CihazId ortak sutundur; iliski degistirilirken EF CihazId'yi bozmamali.
 /// </summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class OncekiIsEmriIliskisiTests(PostgresFixture db)

@@ -5,7 +5,7 @@ namespace ServisTakip.Infrastructure.Persistence;
 
 public sealed class ServisTakipDbContext : DbContext
 {
-    /// <summary>İş emri numarası sırası; numara yıl öneki uygulamada eklenir (05 §3).</summary>
+    /// <summary>İş emri numarası sırası; numara yıl öneki uygulamada eklenir (docs/veri-modeli.md §3).</summary>
     public const string IsEmriNoSirasi = "IsEmriNoSirasi";
 
     public ServisTakipDbContext(DbContextOptions<ServisTakipDbContext> options)

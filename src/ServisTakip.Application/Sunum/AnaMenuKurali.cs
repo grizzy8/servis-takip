@@ -3,8 +3,8 @@ using ServisTakip.Domain.Enums;
 namespace ServisTakip.Application.Sunum;
 
 /// <summary>
-/// Hangi rol hangi ana sayfaları görür (K2, K4). Menüde olmayan sayfa açılamaz; asıl yetki denetimi her zaman servis
-/// katmanındadır, menü yalnızca kullanıcıyı yanlış yere götürmemek içindir.
+/// Hangi rol hangi ana sayfaları görür (K2, K4). Menüde olmayan sayfa açılamaz. İş emri işlemleri, yönetim
+/// ve raporlarda yetki servis katmanında da denetlenir; müşteri/cihaz ekleme ve düzenlemeyi ise yalnızca bu menü kısıtlar.
 /// </summary>
 public static class AnaMenuKurali
 {

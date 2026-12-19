@@ -240,7 +240,7 @@ public class IsEmriTests
         Assert.Throws<DomainKuraliException>(() => isEmri.TeknisyenAta(Teknisyen));
     }
 
-    // --- D10: dışarıdan değiştirilemeyen koleksiyonlar ---
+    // --- B7: dışarıdan değiştirilemeyen koleksiyonlar ---
 
     [Fact]
     public void HistoryAndInterventionCollections_cannotBeModifiedThroughACast()
@@ -285,7 +285,7 @@ public class IsEmriTests
         Assert.Throws<DomainKuraliException>(() => isEmri.ArizaTespitiGir("Batarya", -5m));
     }
 
-    // --- D14: tespit zamanı ve Onay Bekliyor şartı ---
+    // --- I3: tespit zamanı ve Onay Bekliyor şartı ---
 
     [Fact]
     public void ArizaTespitiGir_whilePending_isRejectedAndNothingChanges()

@@ -8,7 +8,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Application.Sunum;
 
-/// <summary>E1: giriş ekranının mantığı (MVP). Ekran yalnızca görünümdür; karar sunucudadır.</summary>
+/// <summary>Giriş ekranının mantığı (K1). Ekran yalnızca görünümdür; karar sunucudadır.</summary>
 public class GirisPresenterTests
 {
     private sealed class SahteGorunum : IGirisGorunumu

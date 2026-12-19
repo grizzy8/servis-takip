@@ -4,7 +4,7 @@ using ServisTakip.Domain.Enums;
 
 namespace ServisTakip.Tests.Application.Sunum;
 
-/// <summary>E1: ana pencerenin rol bazlı menüsü (K2, K4) ve oturum akışı.</summary>
+/// <summary>Ana pencerenin rol bazlı menüsü (K2, K4) ve oturum akışı.</summary>
 public class AnaPencerePresenterTests
 {
     private sealed class SahteGorunum : IAnaPencereGorunumu

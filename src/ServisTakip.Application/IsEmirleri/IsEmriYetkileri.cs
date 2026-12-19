@@ -5,7 +5,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Application.IsEmirleri;
 
-/// <summary>Kalem (parça, hizmet) ve ödeme işlemlerinin ortak rol kuralları (02 rol tablosu, D5, K4).</summary>
+/// <summary>Kalem (parça, hizmet) ve ödeme işlemlerinin ortak rol kuralları (docs/alan-sozlugu.md, D5, K4).</summary>
 internal static class IsEmriYetkileri
 {
     /// <summary>Parça ve hizmet satırı işlemi: Teknisyen ya da Yönetici.</summary>

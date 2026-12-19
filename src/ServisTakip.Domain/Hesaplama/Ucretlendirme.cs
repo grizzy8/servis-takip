@@ -4,7 +4,7 @@ using ServisTakip.Domain.Varliklar;
 namespace ServisTakip.Domain.Hesaplama;
 
 /// <summary>
-/// Toplam ücret ve bakiye hesabı (04-gereksinimler.md O1-O4). Bu değerler saklanmaz; her seferinde buradan
+/// Toplam ücret ve bakiye hesabı (docs/gereksinimler.md O1-O4). Bu değerler saklanmaz; her seferinde buradan
 /// hesaplanır, böylece iki yerde farklı sonuç çıkamaz. Liste ekranları gruplu sorgu sonuçlarını
 /// ilkel parametreli aşırı yüklemelere verir.
 /// </summary>

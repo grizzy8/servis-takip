@@ -237,7 +237,7 @@ public class IsEmriIslemServisiTests
         Assert.Contains("bulunamadı", hata.Message);
     }
 
-    // --- D5: İptal / Onarılamadı'da stoktan düşülmüş parça uyarısı ---
+    // --- P7: İptal / Onarılamadı'da stoktan düşülmüş parça uyarısı ---
 
     [Fact]
     public async Task DurumDegistirUyarilarla_cancelWithPartLines_warnsThatStockStaysDeducted()
@@ -318,7 +318,7 @@ public class IsEmriIslemServisiTests
         Assert.Equal(IsEmriDurumu.Iptal, sonuc.Durum);
     }
 
-    // --- Arıza tespiti girişi (I3, D14) ---
+    // --- Arıza tespiti girişi (I3) ---
 
     private static async Task<Ortam> IncelemedeOrtamAsync()
     {

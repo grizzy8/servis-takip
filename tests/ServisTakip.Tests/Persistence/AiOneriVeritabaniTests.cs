@@ -17,7 +17,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>D5 gerçek PostgreSQL üzerinde: öneri ve onaylı kategori iş emri satırına yazılır, CHECK kısıtı ihlal edilmez.</summary>
+/// <summary>A2 gerçek PostgreSQL üzerinde: öneri ve onaylı kategori iş emri satırına yazılır, CHECK kısıtı ihlal edilmez.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class AiOneriVeritabaniTests(PostgresFixture db)
 {

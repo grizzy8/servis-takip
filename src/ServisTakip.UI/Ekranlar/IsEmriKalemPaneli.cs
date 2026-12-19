@@ -13,7 +13,7 @@ using ServisTakip.Domain.Enums;
 namespace ServisTakip.UI.Ekranlar;
 
 /// <summary>
-/// İş emri detayındaki sekmeler: parçalar, hizmetler, ödemeler ve durum geçmişi (E5). Yalnızca görünümdür: kullanıcının
+/// İş emri detayındaki sekmeler: parçalar, hizmetler, ödemeler ve durum geçmişi. Yalnızca görünümdür: kullanıcının
 /// isteğini olay olarak yükseltir; karar ve yetki <see cref="IsEmriDetayPresenter"/>'dadır, burada yalnızca düğmeler gizlenir.
 /// </summary>
 public sealed class IsEmriKalemPaneli : XtraUserControl

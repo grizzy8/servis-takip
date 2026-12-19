@@ -155,7 +155,7 @@ public class OdemeServisiTests
         Assert.Contains("bulunamadı", hata.Message);
     }
 
-    // --- D12: geçersiz tür/yöntem ve nihai ödeme sınırı ---
+    // --- O8: geçersiz tür/yöntem ve nihai ödeme sınırı ---
 
     [Fact]
     public async Task OdemeEkle_undefinedType_isRejected()

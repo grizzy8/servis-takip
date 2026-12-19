@@ -13,7 +13,7 @@ public sealed class SayfaUreticisi : ISayfaUreticisi
 {
     private readonly Dictionary<string, Func<Oturum, Control>> _kayitlar = [];
 
-    /// <summary>Kodu verilen sayfa için gerçek ekranı kaydeder (E2-E7). Kayıt yoksa yer tutucu gösterilir.</summary>
+    /// <summary>Kodu verilen sayfa için gerçek ekranı kaydeder. Kayıt yoksa yer tutucu gösterilir.</summary>
     public SayfaUreticisi Kaydet(string kod, Func<Oturum, Control> uretici)
     {
         _kayitlar[kod] = uretici;

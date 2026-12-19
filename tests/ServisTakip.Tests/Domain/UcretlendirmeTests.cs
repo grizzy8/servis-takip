@@ -4,7 +4,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Domain;
 
-/// <summary>04-gereksinimler.md O1-O4.</summary>
+/// <summary>docs/gereksinimler.md O1-O4.</summary>
 public class UcretlendirmeTests
 {
     private static readonly DateTime Simdi = new(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);

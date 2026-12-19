@@ -17,7 +17,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>C5 gercek PostgreSQL uzerinde: atomik stok, tek transaction, geri alma, eszamanlilik, kapanis kilidi.</summary>
+/// <summary>P3, P4, B5 gercek PostgreSQL uzerinde: atomik stok, tek transaction, geri alma, eszamanlilik, kapanis kilidi.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class ParcaKullanimVeritabaniTests(PostgresFixture db)
 {

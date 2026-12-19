@@ -17,7 +17,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>C4 gercek PostgreSQL uzerinde: SELECT ... FOR UPDATE ile siralama, bakiyeli teslim, atama.</summary>
+/// <summary>B5, D4, I2 gercek PostgreSQL uzerinde: SELECT ... FOR UPDATE ile siralama, bakiyeli teslim, atama.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class IsEmriKilitVeritabaniTests(PostgresFixture db)
 {

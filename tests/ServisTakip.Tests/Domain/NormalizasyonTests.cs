@@ -4,7 +4,7 @@ namespace ServisTakip.Tests.Domain;
 
 public class NormalizasyonTests
 {
-    // 05-veri-modeli.md §8: Telefon
+    // docs/veri-modeli.md §8: Telefon
     [Theory]
     [InlineData("0532 123 45 67", "5321234567")]
     [InlineData("+90 532 123 45 67", "5321234567")]

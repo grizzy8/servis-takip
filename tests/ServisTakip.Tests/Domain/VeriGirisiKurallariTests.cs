@@ -4,7 +4,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Domain;
 
-/// <summary>D7: alt sınırlar. Demo verisi (15 haneli IMEI, 10 haneli telefon) geçer; bariz hatalı girişler reddedilir.</summary>
+/// <summary>G7: alt sınırlar. Demo verisi (15 haneli IMEI, 10 haneli telefon) geçer; bariz hatalı girişler reddedilir.</summary>
 public class VeriGirisiKurallariTests
 {
     // --- Telefon: en az 7 rakam ---

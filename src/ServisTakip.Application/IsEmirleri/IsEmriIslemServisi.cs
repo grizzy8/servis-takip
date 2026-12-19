@@ -43,7 +43,7 @@ public sealed class IsEmriIslemServisi(
 
     /// <summary>
     /// Arıza tespitini ve tahmini ücreti (teklif) girer ya da düzeltir (I3). Teknisyen yalnızca kendisine atanan iş emrinde,
-    /// Yönetici her iş emrinde yapabilir; Onay Bekliyor'a geçiş bu bilgi olmadan yapılamaz (D14). Kilitli (kapanmış) iş emrinde
+    /// Yönetici her iş emrinde yapabilir; Onay Bekliyor'a geçiş bu bilgi olmadan yapılamaz. Kilitli (kapanmış) iş emrinde
     /// yalnızca Yönetici, neden girerek değiştirebilir (B2).
     /// </summary>
     /// <param name="kilitNedeni">Yalnızca kilitli iş emrinde Yönetici'nin zorunlu nedeni.</param>
@@ -68,7 +68,7 @@ public sealed class IsEmriIslemServisi(
     /// <summary>
     /// Durumu değiştirir. Teslim Edildi'de bakiye, iş emri satırı kilitliyken bu işlemin içinde hesaplanır;
     /// böylece hesapla geçiş arasında başka bir ödeme ya da parça araya giremez (D4).
-    /// İptal ya da Onarılamadı'ya geçişte iş emrinde parça satırı varsa stok otomatik değişmez; bu durum uyarı olarak döner (D5).
+    /// İptal ya da Onarılamadı'ya geçişte iş emrinde parça satırı varsa stok otomatik değişmez; bu durum uyarı olarak döner (P7).
     /// </summary>
     public Task<DurumDegistirmeSonucu> DurumDegistirUyarilarlaAsync(DurumDegistirmeIstegi istek, Oturum yapan, CancellationToken ct = default)
     {

@@ -8,7 +8,7 @@ public class IsEmriDurumGecisTests
     private const Rol R = Rol.Resepsiyon;
     private const Rol T = Rol.Teknisyen;
 
-    // Sartname: 02-alan-sozlugu.md (gecis kurallari) ve 04-gereksinimler.md (Rol x Gecis tablosu).
+    // Sartname: docs/alan-sozlugu.md (gecis kurallari) ve docs/gereksinimler.md (Rol x Gecis tablosu).
     // Uretim kodundan bagimsiz tutulur; ikisi ayrisirsa test kirilir.
     private static readonly (IsEmriDurumu Kaynak, IsEmriDurumu Hedef, Rol Rol)[] Tablo =
     [

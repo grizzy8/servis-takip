@@ -17,7 +17,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>C7 gercek PostgreSQL uzerinde: filtre, arama, sayfalama, toplam/bakiye ve N+1 olmadigi.</summary>
+/// <summary>I4, R5 gercek PostgreSQL uzerinde: filtre, arama, sayfalama, toplam/bakiye ve N+1 olmadigi.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class IsEmriSorguVeritabaniTests(PostgresFixture db)
 {

@@ -8,7 +8,7 @@ using ServisTakip.Application.Yonetim;
 
 namespace ServisTakip.UI.Ekranlar;
 
-/// <summary>Menü kodu → gerçek ekran eşlemesi. Yeni bir ekran (E3-E7) eklemek buraya bir <c>Kaydet</c> satırı eklemektir.</summary>
+/// <summary>Menü kodu → gerçek ekran eşlemesi. Yeni bir ekran eklemek buraya bir <c>Kaydet</c> satırı eklemektir.</summary>
 internal static class SayfaKayitlari
 {
     public static ISayfaUreticisi Olustur(IServiceProvider servisler) =>

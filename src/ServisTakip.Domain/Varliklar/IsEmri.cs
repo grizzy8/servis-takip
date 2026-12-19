@@ -4,7 +4,7 @@ using ServisTakip.Domain.Enums;
 namespace ServisTakip.Domain.Varliklar;
 
 /// <summary>
-/// Bir cihazın onarım sürecini baştan sona izleyen kayıt (05-veri-modeli.md §3).
+/// Bir cihazın onarım sürecini baştan sona izleyen kayıt (docs/veri-modeli.md §3).
 /// Durum geçişi ve durum geçmişi bu sınıf üzerinden yapılır; dışarıdan alan atanamaz.
 /// </summary>
 public sealed class IsEmri

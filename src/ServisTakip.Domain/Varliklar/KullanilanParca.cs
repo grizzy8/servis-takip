@@ -3,7 +3,7 @@ namespace ServisTakip.Domain.Varliklar;
 /// <summary>
 /// İş emrine eklenen parça satırı. Birim fiyat ve garanti süresi eklendiği anda kataloktan
 /// kopyalanır; sonraki katalog değişiklikleri satırı etkilemez (B3). Stok düşümü bu sınıfın değil,
-/// servis katmanındaki atomik güncellemenin işidir (05 §9).
+/// servis katmanındaki atomik güncellemenin işidir (docs/veri-modeli.md §9).
 /// </summary>
 public sealed class KullanilanParca
 {

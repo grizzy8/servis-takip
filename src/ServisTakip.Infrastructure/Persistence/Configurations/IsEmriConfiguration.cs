@@ -16,7 +16,7 @@ internal sealed class IsEmriConfiguration : IEntityTypeConfiguration<IsEmri>
 
         builder.HasKey(i => i.Id);
 
-        // Bileşik FK'nın (OncekiIsEmriId, CihazId) hedefi: önceki iş emri aynı cihaza ait olmak zorunda (§7).
+        // Bileşik FK'nın (OncekiIsEmriId, CihazId) hedefi: önceki iş emri aynı cihaza ait olmak zorunda (docs/veri-modeli.md §7).
         builder.HasAlternateKey(i => new { i.Id, i.CihazId });
 
         builder.Property(i => i.IsEmriNo).HasMaxLength(AlanSinirlari.IsEmriNo).IsRequired();
@@ -32,7 +32,7 @@ internal sealed class IsEmriConfiguration : IEntityTypeConfiguration<IsEmri>
         builder.Property(i => i.TahminiUcret).HasPrecision(12, 2);
         builder.Property(i => i.MuayeneUcreti).HasPrecision(12, 2).IsRequired();
 
-        // PostgreSQL xmin (05 B4): uint + IsRowVersion Npgsql tarafından xmin'e eşlenir.
+        // PostgreSQL xmin (docs/gereksinimler.md B4): uint + IsRowVersion Npgsql tarafından xmin'e eşlenir.
         builder.Property(i => i.Surum).IsRowVersion();
 
         builder.HasIndex(i => i.IsEmriNo).IsUnique();

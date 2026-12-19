@@ -4,7 +4,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Application;
 
-/// <summary>04 K1/K4: giris; kullanici adi sizdirilmaz, parola duz saklanmaz.</summary>
+/// <summary>docs/gereksinimler.md K1/K4: giris; kullanici adi sizdirilmaz, parola duz saklanmaz.</summary>
 public class GirisServisiTests
 {
     private sealed class SahteOzetleyici : IParolaOzetleyici

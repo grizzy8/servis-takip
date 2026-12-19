@@ -5,7 +5,7 @@ using ServisTakip.Infrastructure.Persistence;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>B2: veri erisimi DI kaydi (04 B6: DbContext islem basina kisa omurlu, IDbContextFactory ile).</summary>
+/// <summary>Veri erisimi DI kaydi (docs/gereksinimler.md B6: DbContext islem basina kisa omurlu, IDbContextFactory ile).</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class VeriErisimiKayitTests(PostgresFixture db)
 {

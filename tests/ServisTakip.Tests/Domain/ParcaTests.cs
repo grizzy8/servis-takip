@@ -33,7 +33,7 @@ public class ParcaTests
         Assert.Throws<DomainKuraliException>(() => new Parca(ad, tur, fiyat, kritik, garanti));
     }
 
-    // --- D6: stok üst sınırı, int taşması yok ---
+    // --- G7: stok üst sınırı, int taşması yok ---
 
     [Fact]
     public void StokGirisiYap_hugeAmount_isRejectedInsteadOfOverflowing()

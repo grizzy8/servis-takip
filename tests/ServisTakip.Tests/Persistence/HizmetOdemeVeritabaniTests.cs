@@ -18,7 +18,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>C6 gercek PostgreSQL uzerinde: hizmet satiri, odeme, iade siniri yarisi, bakiyeyle teslim.</summary>
+/// <summary>H2, O3, D4 gercek PostgreSQL uzerinde: hizmet satiri, odeme, iade siniri yarisi, bakiyeyle teslim.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class HizmetOdemeVeritabaniTests(PostgresFixture db)
 {

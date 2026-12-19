@@ -4,7 +4,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Application.Musteriler;
 
-/// <summary>Müşteri ekleme, düzenleme ve arama (M1, M3). Pasifleştirme açık iş emri kuralıyla C8'de.</summary>
+/// <summary>Müşteri ekleme, düzenleme ve arama (M1, M3). Pasifleştirme <c>KayitDurumServisi</c>'ndedir (M4).</summary>
 public sealed class MusteriServisi(IMusteriDeposu depo)
 {
     public const int EnCokSonuc = 200;

@@ -5,7 +5,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>05-veri-modeli.md §3 ve §7 kısıtlarını gerçek PostgreSQL'de sınar.</summary>
+/// <summary>docs/veri-modeli.md §3 ve §7 kısıtlarını gerçek PostgreSQL'de sınar.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class VeritabaniKisitlariTests(PostgresFixture db)
 {

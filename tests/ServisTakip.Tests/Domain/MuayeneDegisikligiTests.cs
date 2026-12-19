@@ -5,7 +5,7 @@ using ServisTakip.Domain.Varliklar;
 
 namespace ServisTakip.Tests.Domain;
 
-/// <summary>04 O2: Iptal/Onarilamadi'ya gecerken muayene ucreti ve bayragi degistirilebilir.</summary>
+/// <summary>docs/gereksinimler.md O2: Iptal/Onarilamadi'ya gecerken muayene ucreti ve bayragi degistirilebilir.</summary>
 public class MuayeneDegisikligiTests
 {
     private static readonly DateTime Simdi = new(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);

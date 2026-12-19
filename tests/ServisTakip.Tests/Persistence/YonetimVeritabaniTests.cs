@@ -21,7 +21,7 @@ using static ServisTakip.Tests.TestYardimcilari;
 
 namespace ServisTakip.Tests.Persistence;
 
-/// <summary>C8 gercek PostgreSQL uzerinde: kullanici/musteri/cihaz pasiflestirme kurallari, katalog ve stok islemleri.</summary>
+/// <summary>K3, M4, C4, P2 gercek PostgreSQL uzerinde: kullanici/musteri/cihaz pasiflestirme kurallari, katalog ve stok islemleri.</summary>
 [Collection(PostgresKoleksiyonu.Ad)]
 public class YonetimVeritabaniTests(PostgresFixture db)
 {

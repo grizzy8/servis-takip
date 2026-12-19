@@ -4,7 +4,7 @@ namespace ServisTakip.Domain.Varliklar;
 
 /// <summary>
 /// Parça stoğundaki her değişikliğin kaydı. Miktar işaretlidir: giriş +, çıkış −.
-/// İşaret kuralları fabrika metotlarında ve veritabanı CHECK kısıtında (05 §7) uygulanır.
+/// İşaret kuralları fabrika metotlarında ve veritabanı CHECK kısıtında (docs/veri-modeli.md §7) uygulanır.
 /// </summary>
 public sealed class StokHareketi
 {

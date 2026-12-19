@@ -6,7 +6,7 @@ using ServisTakip.Infrastructure.Ai;
 
 namespace ServisTakip.Tests.Infrastructure;
 
-/// <summary>D4: Gemini istemcisi sahte HTTP işleyicisiyle sınanır (ağ gerekmez). Gerçek biçim canlı çağrıyla doğrulandı.</summary>
+/// <summary>Gemini istemcisi sahte HTTP işleyicisiyle sınanır (ağ gerekmez). Gerçek biçim canlı çağrıyla doğrulandı.</summary>
 public class GeminiAiServiceTests
 {
     private const string Anahtar = "TEST-ANAHTAR-GIZLI-123";

@@ -57,7 +57,7 @@ public sealed partial class Kullanici
 
     /// <summary>
     /// Rolü değiştirir (K3). Açık iş emri olan teknisyenin rolünün değişmesi ya da yöneticinin kendi rolünü
-    /// düşürmesi gibi kurallar kullanıcı yönetimi servisinde (C8) denetlenir; burada yalnızca geçerli rol aranır.
+    /// düşürmesi gibi kurallar kullanıcı yönetimi servisinde denetlenir; burada yalnızca geçerli rol aranır.
     /// </summary>
     public void RolDegistir(Rol yeniRol) =>
         Rol = Enum.IsDefined(yeniRol)

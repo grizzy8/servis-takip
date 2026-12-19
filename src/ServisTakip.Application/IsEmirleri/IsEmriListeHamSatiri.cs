@@ -4,7 +4,7 @@ namespace ServisTakip.Application.IsEmirleri;
 
 /// <summary>
 /// Depodan gelen satır: toplamlar henüz hesaplanmamış, yalnızca parça/hizmet/ödeme toplamları var. Toplam ve
-/// bakiye formülü yalnızca <c>Ucretlendirme</c>'dedir; SQL'e kopyalanmaz (05 §9).
+/// bakiye formülü yalnızca <c>Ucretlendirme</c>'dedir; SQL'e kopyalanmaz (docs/veri-modeli.md §9).
 /// </summary>
 public sealed record IsEmriListeHamSatiri(
     int Id,

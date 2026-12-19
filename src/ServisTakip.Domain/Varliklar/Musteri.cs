@@ -4,7 +4,7 @@ namespace ServisTakip.Domain.Varliklar;
 
 /// <summary>
 /// Cihazını onarıma getiren kişi. <see cref="TelefonNorm"/> ve <see cref="AramaAdi"/> kaynak alan
-/// değiştiğinde yalnızca bu sınıfın metotlarıyla yeniden hesaplanır (05 §8).
+/// değiştiğinde yalnızca bu sınıfın metotlarıyla yeniden hesaplanır (docs/veri-modeli.md §8).
 /// </summary>
 public sealed class Musteri
 {

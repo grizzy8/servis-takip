@@ -12,7 +12,7 @@ public sealed record DurumGecmisiSatiri(
 
 /// <summary>
 /// Depodan gelen detay satırı: toplam, bakiye ve garanti bitişi henüz hesaplanmamış; yalnızca ham kalem satırları var.
-/// Toplam ve bakiye formülü yalnızca <c>Ucretlendirme</c>'dedir (05 §9).
+/// Toplam ve bakiye formülü yalnızca <c>Ucretlendirme</c>'dedir (docs/veri-modeli.md §9).
 /// </summary>
 public sealed record IsEmriDetayHam(
     int Id,
