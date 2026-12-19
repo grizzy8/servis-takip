@@ -21,7 +21,7 @@ Uydurma demo verisiyle:
 - **Yapay zekâ:** arıza metninden kategori önerisi (Google Gemini). Kişisel veriler maskelenir, model yalnızca tanımlı kategorilerden birini ya da "emin değilim" diyebilir; öneri onaylanır ya da düzeltilir. Anahtar yoksa AI kapalıdır ve uygulama normal çalışır.
 - **Yönetim:** parça ve stok (giriş, düzeltme, kritik stok), hizmet kalemleri, kullanıcılar ve roller. Silme yoktur, pasifleştirme vardır.
 - **Belgeler ve raporlar:** kabul fişi (imza alanlı) ve ödeme makbuzu; aylık gelir, açık iş emirleri, en çok kullanılan parçalar (tarih aralıklı, DevExpress önizleme/yazdırma).
-- **Roller:** Resepsiyon, Teknisyen (yalnızca kendi iş emirleri), Yönetici. Yetki asıl olarak servis katmanında denetlenir.
+- **Roller:** Resepsiyon, Teknisyen (yalnızca kendi iş emirleri), Yönetici. İş emri işlemleri, yönetim ve raporlarda yetki servis katmanında da denetlenir; müşteri ve cihaz ekleme/düzenleme ile iş emri listesini menü ve ekran mantığı kısıtlar.
 
 ## Teknolojiler
 
