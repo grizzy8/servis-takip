@@ -1,15 +1,17 @@
 <#
   Kurulum paketini üretir: yayınla (self-contained) -> bağlantı dosyasını yaz -> Inno Setup ile ServisTakip-Kurulum.exe.
-  Bağlantı adresi repoda değil, User Secrets'taki 'Neon:BaglantiDizesi' anahtarındadır. Bağlantı dosyası git'in yok saydığı\n  artifacts/ klasörüne yazılır; kurulum dosyası repo dışına (..\teslim) konur.
-  Parametre -Genel: bağlantı GÖMÜLMEZ (herkese açık dağıtım için); kurulum sihirbazı bağlantı adresini sorar. Çıktı: teslim\genel\ServisTakip-Kurulum-Genel.exe.
+  Bağlantı adresi repoda değil, User Secrets'taki 'Neon:BaglantiDizesi' anahtarındadır. Bağlantı dosyası git'in yok saydığı
+  artifacts/ klasörüne yazılır; kurulum dosyası varsayılan olarak artifacts\kurulum altına konur.
+  Parametre -Genel: bağlantı GÖMÜLMEZ (herkese açık dağıtım için); kurulum sihirbazı bağlantı adresini sorar. Çıktı: <CiktiKlasoru>\genel\ServisTakip-Kurulum-Genel.exe.
+  Parametre -CiktiKlasoru: kurulum dosyasının yazılacağı klasör (varsayılan: artifacts\kurulum). Bağlantı gömülü paketi repo dışına koymak için kullanılır.
   Parametre -AiAnahtariniGom: 'Ai:Gemini:ApiKey' da pakete konur (varsayılan kapalı; anahtar paketten okunabilir).
 #>
-param([switch]$AiAnahtariniGom, [switch]$Genel)
+param([switch]$AiAnahtariniGom, [switch]$Genel, [string]$CiktiKlasoru)
 $ErrorActionPreference = "Stop"
 $depo = Split-Path -Parent $PSScriptRoot
 $yayin = Join-Path $depo "artifacts\yayin"
-$teslim = Join-Path (Split-Path -Parent $depo) "teslim"
-$cikti = if ($Genel) { Join-Path $teslim "genel" } else { $teslim }
+$kok = if ($CiktiKlasoru) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CiktiKlasoru) } else { Join-Path $depo "artifacts\kurulum" }
+$cikti = if ($Genel) { Join-Path $kok "genel" } else { $kok }
 $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $iscc)) { throw "Inno Setup bulunamadı: $iscc" }
 
