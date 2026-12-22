@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Kaynaklar\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Kaynaklar\Simgeler\*.svg" LogicalName="Simgeler.%(Filename).svg" />
   </ItemGroup>
 
   <PropertyGroup>
