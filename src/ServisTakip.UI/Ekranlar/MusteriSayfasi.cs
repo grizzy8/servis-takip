@@ -40,8 +40,8 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
     private readonly LabelControl _ad = new() { Dock = DockStyle.Top };
     private readonly LabelControl _iletisim = new() { Dock = DockStyle.Top };
     private readonly LabelControl _not = new() { Dock = DockStyle.Top };
-    private readonly SimpleButton _duzenle = new() { Text = "Düzenle" };
-    private readonly SimpleButton _durum = new() { Text = "Pasifleştir" };
+    private readonly SimpleButton _duzenle = new() { Text = "Müşteriyi Düzenle" };
+    private readonly SimpleButton _durum = new() { Text = "Müşteriyi Pasifleştir" };
 
     private readonly XtraTabControl _sekmeler = new() { Dock = DockStyle.Fill };
     private readonly XtraTabPage _cihazSekmesi = new() { Text = "Cihazlar" };
@@ -49,8 +49,8 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
     private readonly GridControl _cihazGrid = new() { Dock = DockStyle.Fill };
     private readonly GridView _cihazGorunumu;
     private readonly SimpleButton _yeniCihaz = new() { Text = "Yeni Cihaz" };
-    private readonly SimpleButton _cihazDuzenle = new() { Text = "Düzenle" };
-    private readonly SimpleButton _cihazDurum = new() { Text = "Pasifleştir" };
+    private readonly SimpleButton _cihazDuzenle = new() { Text = "Cihazı Düzenle" };
+    private readonly SimpleButton _cihazDurum = new() { Text = "Cihazı Pasifleştir" };
     private readonly GridControl _isEmriGrid = new() { Dock = DockStyle.Fill };
     private readonly GridView _isEmriGorunumu;
 
@@ -156,10 +156,11 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
 
         _ad.Text = karti.Aktif ? karti.AdSoyad : $"{karti.AdSoyad}  (PASİF)";
         _ad.Appearance.ForeColor = karti.Aktif ? Color.Empty : Color.Firebrick;
-        _iletisim.Text = string.IsNullOrWhiteSpace(karti.Eposta) ? karti.Telefon : $"{karti.Telefon}  ·  {karti.Eposta}";
+        _iletisim.Text = string.IsNullOrWhiteSpace(karti.Eposta) ? karti.Telefon : $"{karti.Telefon}, {karti.Eposta}";
         _not.Text = string.IsNullOrWhiteSpace(karti.Not) ? string.Empty : $"Not: {karti.Not}";
         _not.Visible = _not.Text.Length > 0;
-        _durum.Text = karti.Aktif ? "Pasifleştir" : "Aktifleştir";
+        _durum.Text = karti.Aktif ? "Müşteriyi Pasifleştir" : "Müşteriyi Aktifleştir";
+        if (karti.Aktif) { TasarimSistemi.Tehlike(_durum); } else { TasarimSistemi.Ikincil(_durum); }
         _kartAktif = karti.Aktif;
         _yeniCihaz.Enabled = karti.Aktif;
 
@@ -306,7 +307,8 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
         var cihaz = SeciliCihaz();
         _cihazDuzenle.Enabled = cihaz is not null;
         _cihazDurum.Enabled = cihaz is not null;
-        _cihazDurum.Text = cihaz is { Aktif: false } ? "Aktifleştir" : "Pasifleştir";
+        _cihazDurum.Text = cihaz is { Aktif: false } ? "Cihazı Aktifleştir" : "Cihazı Pasifleştir";
+        if (cihaz is { Aktif: false }) { TasarimSistemi.Ikincil(_cihazDurum); } else { TasarimSistemi.Tehlike(_cihazDurum); }
     }
 
     private void YerlesimiKur()
@@ -366,8 +368,8 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
     private Control KartPaneliniKur()
     {
         var dugmeSatiri = new PanelControl { Dock = DockStyle.Top, Height = 48, Tag = new Boyut(Yukseklik: 48), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
-        _duzenle.Tag = new Boyut(110, 32, 8, 8);
-        _durum.Tag = new Boyut(130, 32, 126, 8);
+        _duzenle.Tag = new Boyut(150, 30, 8, 8);
+        _durum.Tag = new Boyut(180, 30, 166, 8);
         dugmeSatiri.Controls.Add(_duzenle);
         dugmeSatiri.Controls.Add(_durum);
 
@@ -387,9 +389,9 @@ public sealed class MusteriSayfasi : XtraUserControl, IMusteriSayfasiGorunumu
     private Control CihazDugmeSatiri()
     {
         var satir = new PanelControl { Dock = DockStyle.Bottom, Height = 48, Tag = new Boyut(Yukseklik: 48), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
-        _yeniCihaz.Tag = new Boyut(120, 32, 8, 8);
-        _cihazDuzenle.Tag = new Boyut(110, 32, 136, 8);
-        _cihazDurum.Tag = new Boyut(130, 32, 254, 8);
+        _yeniCihaz.Tag = new Boyut(120, 30, 8, 8);
+        _cihazDuzenle.Tag = new Boyut(130, 30, 136, 8);
+        _cihazDurum.Tag = new Boyut(170, 30, 274, 8);
         satir.Controls.Add(_yeniCihaz);
         satir.Controls.Add(_cihazDuzenle);
         satir.Controls.Add(_cihazDurum);

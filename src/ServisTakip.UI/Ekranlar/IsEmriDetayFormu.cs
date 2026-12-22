@@ -36,7 +36,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
 
     private readonly IsEmriDetayPresenter _presenter;
 
-    private readonly LabelControl _baslik = new() { Text = " " };
+    private readonly LabelControl _baslik = new() { Text = " ", AllowHtmlString = true };
     private readonly LabelControl _ozet = new() { Text = " " };
     private readonly MemoEdit _bilgi = new() { Dock = DockStyle.Top };
     private readonly IsEmriKalemPaneli _kalemler = new();
@@ -111,6 +111,11 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         _kalemler.SekmeEkle("Kategori (AI)", _ai);
         _kalemler.SekmeEkle("Belgeler", _belgeler);
         YerlesimiKur();
+        // Veri gelmeden yetkiye bağlı alanlar (yönetici müdahalesi, teknisyen atama...) kısa süre de olsa görünmesin.
+        _baslik.Text = "Yükleniyor...";
+        _yerlesim.Visible = false;
+        _kalemler.Visible = false;
+        _bilgi.Visible = false;
         OlaylariBagla();
         Olay.DpiyeGoreBoyutla(this, 1260, 800);
         Load += (_, _) => Olay.OlcekleriUygula(this);
@@ -180,9 +185,12 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
         try
         {
             _yuklendi = true;
+            _yerlesim.Visible = true;
+            _kalemler.Visible = true;
+            _bilgi.Visible = true;
             _baslik.Text = BaslikMetni(detay);
-            _ozet.Text = $"{detay.MusteriAdSoyad}  ·  {Gosterim.CihazTuruAdi(detay.CihazTuru)} {detay.CihazMarka} {detay.CihazModel}"
-                + $"\nTeknisyen: {detay.TeknisyenAdSoyad ?? "atanmadı"}  ·  Açılış: {Gosterim.Tarih(detay.AcilisTarihi)}";
+            _ozet.Text = $"{detay.MusteriAdSoyad}, {Gosterim.CihazTuruAdi(detay.CihazTuru)} {detay.CihazMarka} {detay.CihazModel}"
+                + $"\nTeknisyen {detay.TeknisyenAdSoyad ?? "atanmadı"}, açılış {Gosterim.Tarih(detay.AcilisTarihi)}";
             _bilgi.Text = BilgiMetni(detay, eylemler.Ai);
             _kalemler.Goster(detay, eylemler, gecmis);
             _ai.Goster(detay, eylemler.Ai);
@@ -217,7 +225,7 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
     private static string BaslikMetni(IsEmriDetayi d)
     {
         var sonuc = d.Sonuc is { } s ? $" ({Sonuclar.First(x => x.Sonuc == s).Ad})" : string.Empty;
-        return $"{d.IsEmriNo}  ·  {Gosterim.DurumAdi(d.Durum)}{sonuc}";
+        return $"{TasarimSistemi.HtmlKacis(d.IsEmriNo)}    <size=12><color={TasarimSistemi.Hex(TasarimSistemi.DurumRengi(d.Durum))}>●</color> <color={TasarimSistemi.Hex(TasarimSistemi.Metin)}>{TasarimSistemi.HtmlKacis(Gosterim.DurumAdi(d.Durum) + sonuc)}</color></size>";
     }
 
     private static string BilgiMetni(IsEmriDetayi d, AiEylemleri ai)
@@ -231,15 +239,18 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
             yazi.AppendLine(kimlik);
         }
 
-        yazi.AppendLine($"Açan: {d.OlusturanAdSoyad}  ·  Teslim: {Gosterim.Tarih(d.TeslimTarihi)}");
+        yazi.AppendLine($"Açan: {d.OlusturanAdSoyad}");
+        yazi.AppendLine($"Teslim: {Gosterim.Tarih(d.TeslimTarihi)}");
         yazi.AppendLine();
         yazi.AppendLine($"Şikayet: {d.ArizaSikayeti}");
         var oneri = ai.Kategoriler.FirstOrDefault(k => k.Id == d.AiOnerilenKategoriId)?.Ad;
         var onayli = ai.Kategoriler.FirstOrDefault(k => k.Id == d.OnayliKategoriId)?.Ad;
-        yazi.AppendLine($"Kategori: {onayli ?? "onaylanmadı"}  ·  {Gosterim.AiDurumMetni(d.AiDurum, oneri)}");
+        yazi.AppendLine($"Kategori: {onayli ?? "onaylanmadı"}");
+        yazi.AppendLine(Gosterim.AiDurumMetni(d.AiDurum, oneri));
         yazi.AppendLine($"Aksesuar: {d.Aksesuarlar ?? "-"}");
         yazi.AppendLine($"Ön durum: {d.OnDurum ?? "-"}");
-        yazi.AppendLine($"Kilit/hesap onayı: {(d.KilitHesapOnayi ? "alındı" : "yok")}  ·  Veri kaybı bilgilendirmesi: {(d.VeriKaybiOnayi ? "yapıldı" : "yok")}");
+        yazi.AppendLine($"Kilit/hesap onayı: {(d.KilitHesapOnayi ? "alındı" : "yok")}")
+            .AppendLine($"Veri kaybı bilgilendirmesi: {(d.VeriKaybiOnayi ? "yapıldı" : "yok")}");
         if (d.OncekiIsEmriNo is not null)
         {
             yazi.AppendLine($"Önceki iş emri: {d.OncekiIsEmriNo}");
@@ -247,7 +258,9 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
 
         yazi.AppendLine();
         yazi.AppendLine($"Tahmini ücret: {(d.TahminiUcret is { } t ? Gosterim.Para(t) : "-")}");
-        yazi.AppendLine($"Toplam: {Gosterim.Para(d.Toplam)}  ·  Ödenen: {Gosterim.Para(d.NetOdenen)}  ·  Bakiye: {Gosterim.Para(d.Bakiye)}");
+        yazi.AppendLine($"Toplam: {Gosterim.Para(d.Toplam)}");
+        yazi.AppendLine($"Ödenen: {Gosterim.Para(d.NetOdenen)}");
+        yazi.AppendLine($"Bakiye: {Gosterim.Para(d.Bakiye)}");
         return yazi.ToString().TrimEnd();
     }
 
@@ -451,8 +464,8 @@ public sealed class IsEmriDetayFormu : XtraForm, IIsEmriDetayGorunumu
     private Control SolPaneliKur()
     {
         var kok = new PanelControl { Dock = DockStyle.Left, Width = 660, Tag = new Boyut(Genislik: 660), BorderStyle = BorderStyles.NoBorder };
-        _bilgi.Height = 200;
-        _bilgi.Tag = new Boyut(Yukseklik: 200);
+        _bilgi.Height = 290;
+        _bilgi.Tag = new Boyut(Yukseklik: 290);
 
         kok.Controls.Add(_kalemler);
         kok.Controls.Add(_bilgi);

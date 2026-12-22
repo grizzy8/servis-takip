@@ -86,6 +86,7 @@ public sealed class IsEmriKabulFormu : XtraForm, IIsEmriKabulGorunumu
         _cihazSecimi = new GridSecimi<CihazGosterimi>(
             _cihazGrid, _cihazGorunumu, c => c.Id, id => Olay.Calistir(() => _presenter.CihazSecildiAsync(id), "Cihaz seçimi"));
 
+        TasarimSistemi.Ikincil(_yeniMusteri); // bu ekranın tek dolgulu düğmesi "İş Emri Aç"
         _komutDugmeleri = [_yeniMusteri, _yeniCihaz, _kaydet];
         YerlesimiKur();
         OlaylariBagla();
@@ -167,7 +168,7 @@ public sealed class IsEmriKabulFormu : XtraForm, IIsEmriKabulGorunumu
             _onceki.Properties.Items.Clear();
             _onceki.Properties.Items.Add(OncekiYok);
             _onceki.Properties.Items.AddRange(
-                isEmirleri.Select(i => $"{i.IsEmriNo}  ·  teslim: {Gosterim.Tarih(i.TeslimTarihi)}").ToArray());
+                isEmirleri.Select(i => $"{i.IsEmriNo}, teslim {Gosterim.Tarih(i.TeslimTarihi)}").ToArray());
             _onceki.SelectedIndex = 0;
             _onceki.Enabled = isEmirleri.Count > 0;
         }

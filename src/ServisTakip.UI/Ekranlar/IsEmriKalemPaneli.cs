@@ -161,7 +161,7 @@ public sealed class IsEmriKalemPaneli : XtraUserControl
         _parca.Properties.Items.Clear();
         _parca.Properties.Items.Add(Seciniz);
         _parca.Properties.Items.AddRange(kalem.Parcalar
-            .Select(p => $"{p.Ad}  ·  stok {p.Stok}  ·  {Gosterim.Para(p.BirimFiyat)}").ToArray());
+            .Select(p => $"{p.Ad} (stok {p.Stok}, {Gosterim.Para(p.BirimFiyat)})").ToArray());
         _parca.SelectedIndex = parcaId is { } id ? kalem.Parcalar.ToList().FindIndex(p => p.Id == id) + 1 : 0;
 
         var hizmetId = SeciliHizmetSecenegi()?.Id;
@@ -169,7 +169,7 @@ public sealed class IsEmriKalemPaneli : XtraUserControl
         _hizmet.Properties.Items.Clear();
         _hizmet.Properties.Items.Add(Seciniz);
         _hizmet.Properties.Items.AddRange(kalem.Hizmetler
-            .Select(h => $"{h.Ad}  ·  {Gosterim.Para(h.VarsayilanUcret)}").ToArray());
+            .Select(h => $"{h.Ad} ({Gosterim.Para(h.VarsayilanUcret)})").ToArray());
         _hizmet.SelectedIndex = hizmetId is { } hid ? kalem.Hizmetler.ToList().FindIndex(h => h.Id == hid) + 1 : 0;
     }
 

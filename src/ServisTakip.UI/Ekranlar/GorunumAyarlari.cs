@@ -11,7 +11,7 @@ public static class GorunumAyarlari
     /// <summary>Hiçbir form oluşturulmadan ve <c>ApplicationConfiguration.Initialize()</c> öncesinde çağrılmalıdır.</summary>
     public static void DpiBelirle() => WindowsFormsSettings.SetPerMonitorDpiAware();
 
-    public static void TemaUygula() => UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXICompact);
+public static void TemaUygula() => UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXICompact);
 
     private static readonly Lazy<Icon?> Simge = new(SimgeyiYukle);
 

@@ -13,8 +13,8 @@ namespace ServisTakip.UI.Ekranlar;
 /// </summary>
 public sealed class GirisFormu : XtraForm, IGirisGorunumu
 {
-    private const int TemelGenislik = 440; // 96 DPI'daki istemci alanı
-    private const int TemelYukseklik = 270;
+    private const int TemelGenislik = 420; // 96 DPI'daki istemci alanı
+    private const int TemelYukseklik = 310;
 
     private readonly GirisPresenter _presenter;
     private readonly TextEdit _kullaniciAdi = new();
@@ -34,7 +34,16 @@ public sealed class GirisFormu : XtraForm, IGirisGorunumu
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
-        AcceptButton = _girisDugmesi;
+        // Enter ile giriş: AcceptButton yerine tuş yakalanır; varsayılan düğmenin sistem mavisi çerçevesi çıkmasın.
+        KeyPreview = true;
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter && _girisDugmesi.Enabled)
+            {
+                e.SuppressKeyPress = true;
+                _girisDugmesi.PerformClick();
+            }
+        };
 
         YerlesimiKur();
         _girisDugmesi.Click += (_, _) => Olay.Calistir(() => _presenter.GirisYapAsync(), "Giriş");
@@ -97,10 +106,18 @@ public sealed class GirisFormu : XtraForm, IGirisGorunumu
         _kullaniciAdi.Properties.MaxLength = 64;
         _parola.Properties.MaxLength = 256;
 
+        var logo = new PictureEdit { BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder, SvgImage = Simgeler.Al("logo") };
+        logo.Properties.ShowMenu = false;
+        logo.Properties.ReadOnly = true;
+        logo.Properties.AllowFocused = false;
+        logo.Properties.SizeMode = DevExpress.XtraEditors.Controls.PictureSizeMode.Zoom;
+        logo.Properties.Appearance.BackColor = Color.Transparent;
+        logo.Properties.Appearance.Options.UseBackColor = true;
         var baslik = new LabelControl { Text = "Servis İş Emri Takibi" };
-        baslik.Appearance.Font = new Font(baslik.Appearance.Font.FontFamily, 16f, FontStyle.Bold);
+        baslik.Appearance.Font = TasarimSistemi.Yazi(17f, kalin: true);
+        TasarimSistemi.Birincil(_girisDugmesi);
 
-        _hataEtiketi.Appearance.ForeColor = Color.Firebrick;
+        _hataEtiketi.Appearance.ForeColor = TasarimSistemi.TehlikeMetin;
         _hataEtiketi.AutoSizeMode = LabelAutoSizeMode.Vertical;
         _hataEtiketi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _hataEtiketi.Visible = false;
@@ -109,8 +126,13 @@ public sealed class GirisFormu : XtraForm, IGirisGorunumu
         try
         {
             _yerlesim.Root.GroupBordersVisible = false;
-            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(24);
+            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(32);
 
+            var logoOgesi = _yerlesim.AddItem(string.Empty, logo);
+            logoOgesi.TextVisible = false;
+            logoOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
+            logoOgesi.MinSize = new Size(0, 56);
+            logoOgesi.MaxSize = new Size(0, 56);
             var baslikOgesi = _yerlesim.AddItem(string.Empty, baslik);
             baslikOgesi.TextVisible = false;
             _yerlesim.AddItem("Kullanıcı adı", _kullaniciAdi).TextLocation = DevExpress.Utils.Locations.Top;
@@ -121,8 +143,8 @@ public sealed class GirisFormu : XtraForm, IGirisGorunumu
 
             var dugmeOgesi = _yerlesim.AddItem(string.Empty, _girisDugmesi);
             dugmeOgesi.TextVisible = false;
-            dugmeOgesi.MaxSize = new Size(0, 36);
-            dugmeOgesi.MinSize = new Size(0, 36);
+            dugmeOgesi.MaxSize = new Size(0, 40);
+            dugmeOgesi.MinSize = new Size(0, 40);
             dugmeOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
         }
         finally

@@ -19,6 +19,11 @@ internal static class Olay
     /// <summary>Alt kontrollerdeki <see cref="Boyut"/> etiketlerini ölçekleyerek uygular. DevExpress/WinForms otomatik ölçek bu sabit pikselleri büyütmüyor.</summary>
     public static void OlcekleriUygula(Control kok)
     {
+        if (kok is Form or UserControl)
+        {
+            TasarimSistemi.DugmeleriBicimle(kok); // pencere/sayfa açılırken bir kez: tüm düğmeler ortak görsel dile girer
+        }
+
         foreach (Control c in kok.Controls)
         {
             if (c.Tag is Boyut b)
@@ -90,6 +95,7 @@ internal static class Olay
     {
         form.Load += (_, _) =>
         {
+            TasarimSistemi.DugmeleriBicimle(form);
             form.ClientSize = new Size(temelGenislik * form.DeviceDpi / 96, temelYukseklik * form.DeviceDpi / 96);
             if (form.Owner is { } sahip)
             {

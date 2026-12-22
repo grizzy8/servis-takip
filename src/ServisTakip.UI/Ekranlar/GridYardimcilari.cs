@@ -17,6 +17,7 @@ internal static class GridYardimcilari
         gorunum.OptionsView.ColumnAutoWidth = true;
         gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
         gorunum.OptionsCustomization.AllowGroup = false;
+        TasarimSistemi.GridStilUygula(grid, gorunum);
         foreach (var (alan, baslik, genislik) in kolonlar)
         {
             gorunum.Columns.AddVisible(alan, baslik).Width = genislik;

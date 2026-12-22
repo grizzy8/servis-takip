@@ -26,7 +26,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
 
     private sealed record Gosterimi(
         int Id, string IsEmriNo, string Durum, string Acilis, string Musteri, string Cihaz, string Teknisyen,
-        string Toplam, string Bakiye, IsEmriDurumu DurumKodu);
+        string Toplam, string Bakiye, IsEmriDurumu DurumKodu, decimal BakiyeSayi);
 
     private readonly IsEmriListePresenter _presenter;
     private readonly IsEmriAcmaServisi _acma;
@@ -102,6 +102,26 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
             ("Cihaz", "Cihaz", 160), ("Teknisyen", "Teknisyen", 120), ("Toplam", "Toplam", 90), ("Bakiye", "Bakiye", 90));
         _gorunum.OptionsCustomization.AllowFilter = false; // süzgeç üstteki çubukta (sunucu tarafı); sütun süzgeci yalnızca ekrandaki sayfayı daraltıp yanıltır
         _gorunum.OptionsCustomization.AllowSort = false; // metin olarak biçimli sütunlar yanıltıcı sıralanır; liste zaten yeniden eskiye
+
+        TasarimSistemi.KolonHizala(_gorunum, "IsEmriNo", HorzAlignment.Near, kalin: true);
+        TasarimSistemi.KolonHizala(_gorunum, "Toplam", HorzAlignment.Far);
+        TasarimSistemi.KolonHizala(_gorunum, "Bakiye", HorzAlignment.Far);
+        _gorunum.CustomDrawCell += (_, e) =>
+        {
+            if (e.Column.FieldName == "Durum" && _gorunum.GetRow(e.RowHandle) is Gosterimi g)
+            {
+                TasarimSistemi.DurumHucresiCiz(e, g.DurumKodu, g.Durum);
+            }
+        };
+        _gorunum.RowCellStyle += (_, e) =>
+        {
+            // Ödenmemiş bakiye dikkat çeksin; teslim edilmiş / iptal satırlar soluk kalsın.
+            if (e.Column.FieldName == "Bakiye" && _gorunum.GetRow(e.RowHandle) is Gosterimi g && g.BakiyeSayi > 0
+                && g.DurumKodu is not (IsEmriDurumu.TeslimEdildi or IsEmriDurumu.Iptal))
+            {
+                e.Appearance.ForeColor = TasarimSistemi.BakiyeMetin;
+            }
+        };
 
         _gorunum.CustomDrawEmptyForeground += (_, e) =>
         {
@@ -197,7 +217,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         var gosterim = satirlar
             .Select(s => new Gosterimi(
                 s.Id, s.IsEmriNo, Gosterim.DurumAdi(s.Durum), Gosterim.Tarih(s.AcilisTarihi), s.MusteriAdSoyad,
-                $"{s.CihazMarka} {s.CihazModel}", s.TeknisyenAdSoyad ?? "Atanmadı", Gosterim.Para(s.Toplam), Gosterim.Para(s.Bakiye), s.Durum))
+                $"{s.CihazMarka} {s.CihazModel}", s.TeknisyenAdSoyad ?? "Atanmadı", Gosterim.Para(s.Toplam), Gosterim.Para(s.Bakiye), s.Durum, s.Bakiye))
             .ToList();
         _grid.DataSource = gosterim;
 
@@ -214,7 +234,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _gorunum.FocusedRowHandle = handle;
         _sayfaBilgisi.Text = sayfa.ToplamKayit == 0
             ? "Kayıt yok"
-            : $"Sayfa {sayfa.Sayfa} / {sayfa.SayfaSayisi}  ·  {sayfa.ToplamKayit} iş emri";
+            : $"Sayfa {sayfa.Sayfa} / {sayfa.SayfaSayisi}, toplam {sayfa.ToplamKayit} iş emri";
         SayfaDugmeleriniGuncelle();
     }
 
@@ -365,11 +385,7 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
 
             if (g.DurumKodu is IsEmriDurumu.TeslimEdildi or IsEmriDurumu.Iptal)
             {
-                e.Appearance.ForeColor = Color.Gray;
-            }
-            else if (g.DurumKodu == IsEmriDurumu.Hazir)
-            {
-                e.Appearance.ForeColor = Color.SeaGreen;
+                e.Appearance.ForeColor = TasarimSistemi.MetinIkincil;
             }
         };
 
@@ -402,6 +418,11 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
         _arama.Properties.NullValuePrompt = "İş emri no, müşteri adı, IMEI ya da seri no ile ara...";
         _arama.Properties.NullValuePromptShowForEmptyValue = true;
         _arama.Properties.MaxLength = 100;
+        foreach (var kutu in new BaseEdit[] { _arama, _durum, _teknisyen, _baslangic, _bitis })
+        {
+            ((DevExpress.XtraEditors.Repository.RepositoryItemTextEdit)kutu.Properties).AutoHeight = false; // yükseklik düğmelerle aynı olsun
+        }
+
         _durum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _durum.Properties.SelectAllItemVisible = false;
         _durum.Properties.NullText = "Tüm durumlar";
@@ -415,6 +436,12 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
             tarih.Properties.NullValuePromptShowForEmptyValue = true;
             tarih.EditValue = null; // varsayılan bugünün tarihi olmasın: süzgeç sessizce açık kalmasın
         }
+
+        TasarimSistemi.Birincil(_yeni);
+        TasarimSistemi.Ikincil(_yenile);
+        TasarimSistemi.Ikincil(_temizle);
+        TasarimSistemi.Ikincil(_onceki);
+        TasarimSistemi.Ikincil(_sonraki);
 
         Controls.Add(_grid);
         Controls.Add(AltSatiriKur());
@@ -431,19 +458,20 @@ public sealed class IsEmriListeSayfasi : XtraUserControl, IIsEmriListeGorunumu
             BorderStyle = BorderStyles.NoBorder,
         };
 
-        _arama.Tag = new Boyut(520, 26, 8, 8);
-        _yeni.Tag = new Boyut(150, 34, 540, 4);
-        _yenile.Tag = new Boyut(90, 34, 698, 4);
+        // Kutuların ve düğmelerin hepsi aynı yükseklikte (28) ve aynı hizada.
+        _arama.Tag = new Boyut(520, 28, 8, 8);
+        _yeni.Tag = new Boyut(150, 28, 540, 8);
+        _yenile.Tag = new Boyut(90, 28, 698, 8);
 
         var durumEtiketi = new LabelControl { Text = "Durum", Tag = new Boyut(X: 8, Y: 50) };
-        _durum.Tag = new Boyut(170, 26, 8, 70);
+        _durum.Tag = new Boyut(170, 28, 8, 72);
         _teknisyenEtiketi.Tag = new Boyut(X: 190, Y: 50);
-        _teknisyen.Tag = new Boyut(170, 26, 190, 70);
+        _teknisyen.Tag = new Boyut(170, 28, 190, 72);
         var baslangicEtiketi = new LabelControl { Text = "Açılış tarihi (başlangıç)", Tag = new Boyut(X: 372, Y: 50) };
-        _baslangic.Tag = new Boyut(150, 26, 372, 70);
+        _baslangic.Tag = new Boyut(150, 28, 372, 72);
         var bitisEtiketi = new LabelControl { Text = "Bitiş", Tag = new Boyut(X: 530, Y: 50) };
-        _bitis.Tag = new Boyut(150, 26, 530, 70);
-        _temizle.Tag = new Boyut(150, 30, 690, 68);
+        _bitis.Tag = new Boyut(150, 28, 530, 72);
+        _temizle.Tag = new Boyut(150, 28, 690, 72);
 
         panel.Controls.AddRange(
         [

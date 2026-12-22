@@ -124,7 +124,7 @@ public sealed class RaporSayfasi : XtraUserControl, IRaporSayfasiGorunumu
             sekme.Gorunum.Columns["k" + i].Visible = true;
         }
 
-        sekme.Ozet.Text = string.Join("   ·   ", tablo.Ozet);
+        sekme.Ozet.Text = string.Join(";   ", tablo.Ozet);
     }
 
     private RaporTuru SeciliTur() => _liste.First(s => s.Sayfa == _sekmeler.SelectedTabPage).Tur;
@@ -139,6 +139,7 @@ public sealed class RaporSayfasi : XtraUserControl, IRaporSayfasiGorunumu
         gorunum.OptionsView.ShowIndicator = false;
         gorunum.OptionsView.ColumnAutoWidth = true;
         gorunum.OptionsCustomization.AllowGroup = false;
+        TasarimSistemi.GridStilUygula(grid, gorunum);
 
         var ozet = new LabelControl { Dock = DockStyle.Bottom, Height = 36, Tag = new Boyut(Yukseklik: 36), Text = " " };
         ozet.Appearance.Font = new Font(ozet.Appearance.Font, FontStyle.Bold);
