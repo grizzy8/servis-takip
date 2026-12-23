@@ -7,11 +7,8 @@ Gerekenler
   • İnternet bağlantısı. Veriler bulutta barındırılan bir PostgreSQL veritabanında (Neon) tutulur; bu paket o veritabanına bağlanacak şekilde hazırlanmıştır, PostgreSQL ya da Docker kurmanız gerekmez.
   • Yönetici hakkı gerekmez; uygulama kullanıcı klasörünüze kurulur.
 
-Demo hesapları (parolaların hepsi 1234)
-  • admin        Yönetici
-  • resepsiyon1  Resepsiyon
-  • teknisyen1   Teknisyen (Kemal Çelik)
-  • teknisyen2   Teknisyen (Burcu Tan)
+Giriş bilgileri
+  • Demo hesap adları ve parolası kurulumla birlikte ayrıca iletilir.
 
 Bilmeniz gerekenler
   • Veritabanındaki tüm müşteri ve cihaz kayıtları SAHTE demo verisidir; gerçek kişi bilgisi içermez.
